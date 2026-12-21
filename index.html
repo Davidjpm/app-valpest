@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="es-ES">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App VALPEST — Limpieza y descomposición</title>
+<meta name="description" content="VP / VALPEST / ARQUITECTO. Prepara una imagen en 9:16 y genera la secuencia de descomposición hasta la pared en blanco.">
+<style>
+  :root{
+    --bg:#0d0f12; --panel:#161a20; --panel2:#1d222b; --line:#2b323e;
+    --text:#eef1f5; --muted:#a7b0bd; --gold:#c9a35c; --gold2:#e3c07f;
+    --red:#e5484d; --ok:#46a758; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{color-scheme:dark}
+  body{
+    margin:0; background:
+      radial-gradient(1100px 500px at 85% -10%, rgba(201,163,92,.14), transparent 60%),
+      linear-gradient(180deg,#101318, var(--bg) 320px);
+    color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.45;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 16px 56px}
+  header{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;
+    border-bottom:1px solid var(--line);padding-bottom:16px}
+  .brand{letter-spacing:.22em;font-size:.78rem;color:var(--gold2);text-transform:uppercase}
+  h1{margin:4px 0 2px;font-size:1.9rem;letter-spacing:.04em}
+  h1 .vp{color:var(--gold)}
+  .sub{color:var(--muted);margin:0;max-width:620px}
+  .project{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  label{font-size:.85rem;color:var(--muted)}
+  input[type="text"],textarea,select{
+    background:#0f1217;border:1px solid var(--line);color:var(--text);
+    border-radius:9px;padding:9px 11px;font:inherit;font-size:.95rem;width:100%;
+  }
+  input[type="text"]:focus,textarea:focus,select:focus{outline:2px solid var(--gold);outline-offset:1px}
+  .project input{width:220px}
+  button,.btn{
+    appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--text);
+    border-radius:9px;padding:9px 14px;font:inherit;font-size:.92rem;cursor:pointer;
+    display:inline-flex;align-items:center;gap:7px;justify-content:center;text-decoration:none;
+  }
+  button:hover,.btn:hover{border-color:var(--gold)}
+  button.primary{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1407;border-color:transparent;font-weight:650}
+  button.danger:hover{border-color:var(--red);color:#ffb3b6}
+  button[aria-pressed="true"]{background:var(--gold);color:#1a1407;border-color:transparent;font-weight:650}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .notice{
+    margin:16px 0 0;border:1px solid rgba(201,163,92,.45);background:rgba(201,163,92,.09);
+    border-radius:var(--radius);padding:11px 14px;color:#f0e2c4;font-size:.93rem;
+  }
+  nav.tabs{display:flex;gap:8px;margin:18px 0;flex-wrap:wrap}
+  nav.tabs button{flex:1;min-width:200px;padding:13px;font-size:1rem;letter-spacing:.05em}
+  nav.tabs button[aria-selected="true"]{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1407;border-color:transparent;font-weight:700}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  @media (max-width:860px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+  .card h2{margin:0 0 6px;font-size:1.12rem;letter-spacing:.03em}
+  .card h3{margin:18px 0 8px;font-size:1rem}
+  .card p.hint{color:var(--muted);margin:0 0 12px;font-size:.92rem}
+  .drop{
+    border:1.5px dashed #46505f;border-radius:var(--radius);padding:18px;text-align:center;
+    color:var(--muted);cursor:pointer;background:#11151b;
+  }
+  .drop:hover,.drop.over{border-color:var(--gold);color:var(--text)}
+  .drop strong{color:var(--text)}
+  canvas.preview{
+    display:block;width:min(100%,380px);aspect-ratio:9/16;height:auto;margin:14px auto 4px;
+    background:#0a0c0f;border:1px solid var(--line);border-radius:10px;
+  }
+  canvas.mark{
+    display:block;width:100%;height:auto;margin:12px auto 4px;
+    background:#0a0c0f;border:1px solid var(--line);border-radius:10px;touch-action:none;cursor:crosshair;
+  }
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .row > *{flex:0 1 auto}
+  .grow{flex:1 1 auto}
+  .control{margin:12px 0}
+  .control label{display:flex;justify-content:space-between;margin-bottom:4px}
+  input[type="range"]{width:100%;accent-color:var(--gold)}
+  .check{display:flex;gap:10px;align-items:flex-start;background:#11151b;border:1px solid var(--line);
+    border-radius:10px;padding:11px 12px;margin:14px 0;cursor:pointer}
+  .check input{margin-top:3px;width:18px;height:18px;accent-color:var(--gold);flex:0 0 auto}
+  textarea.prompt{min-height:150px;resize:vertical;font-size:.9rem;background:#0c0f13}
+  .tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  .progress{height:10px;background:#0c0f13;border:1px solid var(--line);border-radius:99px;overflow:hidden}
+  .progress > div{height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .25s}
+  .progress-label{color:var(--muted);font-size:.88rem;margin:6px 0 12px}
+  .element{
+    border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0;background:var(--panel2);
+  }
+  .element.done{border-color:rgba(70,167,88,.55)}
+  .element-head{display:flex;gap:8px;align-items:center}
+  .num{
+    flex:0 0 auto;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+    background:#0c0f13;border:1px solid var(--gold);color:var(--gold2);font-weight:700;font-size:.9rem;
+  }
+  .element-head input[type="text"]{flex:1}
+  .icon-btn{padding:7px 10px;font-size:.85rem}
+  .element pre{
+    white-space:pre-wrap;word-break:break-word;background:#0c0f13;border:1px solid var(--line);
+    border-radius:9px;padding:10px;font-size:.86rem;color:#d8dee7;margin:10px 0;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  .thumb{max-width:130px;max-height:180px;border-radius:9px;border:1px solid var(--line);display:block}
+  .empty{color:var(--muted);border:1px dashed var(--line);border-radius:12px;padding:16px;text-align:center}
+  .status{
+    position:fixed;left:50%;bottom:18px;transform:translateX(-50%) translateY(20px);
+    background:#222933;border:1px solid var(--gold);color:var(--text);border-radius:99px;
+    padding:9px 18px;opacity:0;pointer-events:none;transition:.25s;z-index:20;
+    max-width:92vw;text-align:center;font-size:.92rem;
+  }
+  .status.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  footer{color:var(--muted);font-size:.87rem;margin-top:26px;border-top:1px solid var(--line);padding-top:14px}
+  .hidden{display:none !important}
+  .file-name{color:var(--muted);font-size:.88rem;word-break:break-all}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="brand">VP / VALPEST / ARQUITECTO</div>
+      <h1><span class="vp">App</span> VALPEST</h1>
+      <p class="sub">Limpia cualquier imagen a formato 9:16 y genera la secuencia de descomposición dentro de tu línea roja, hasta la pared en blanco.</p>
+    </div>
+    <div class="project">
+      <label for="projectName">Proyecto</label>
+      <input type="text" id="projectName" placeholder="Nombre del proyecto" autocomplete="off">
+      <button type="button" id="resetBtn" class="danger">Reiniciar proyecto</button>
+    </div>
+  </header>
+
+  <p class="notice"><strong>Primera versión:</strong> la identificación de los elementos la haces tú y los prompts que genera la app se ejecutan en tu editor de imágenes con IA. Todo se guarda solo en este navegador.</p>
+
+  <nav class="tabs" role="tablist" aria-label="Pasos">
+    <button type="button" role="tab" id="tab1" aria-selected="true" aria-controls="step1">1 · LIMPIEZA</button>
+    <button type="button" role="tab" id="tab2" aria-selected="false" aria-controls="step2">2 · DESCOMPOSICIÓN</button>
+  </nav>
+
+  <!-- PASO 1 -->
+  <section id="step1" role="tabpanel" aria-labelledby="tab1">
+    <div class="grid">
+      <div class="card">
+        <h2>Imagen de partida</h2>
+        <p class="hint">Sube cualquier imagen, también una captura de una red social. La adaptamos a 9:16 sin deformarla.</p>
+        <div class="drop" id="dropZone" tabindex="0" role="button" aria-label="Subir imagen de partida">
+          <strong>Arrastra la imagen aquí</strong><br>o toca para seleccionarla
+        </div>
+        <input type="file" id="fileInput" accept="image/*" class="hidden">
+        <p class="file-name" id="fileName"></p>
+        <canvas class="preview" id="previewCanvas" width="540" height="960" aria-label="Vista previa en formato 9:16"></canvas>
+      </div>
+
+      <div class="card">
+        <h2>Encuadre 9:16</h2>
+        <p class="hint">Elige cómo adaptar la imagen y ajusta zoom y posición.</p>
+        <div class="tools" role="group" aria-label="Modo de adaptación">
+          <button type="button" id="modeCrop" aria-pressed="true">Recorte</button>
+          <button type="button" id="modeBlur" aria-pressed="false">Ampliación de fondo desenfocado</button>
+        </div>
+        <div class="control">
+          <label for="zoom">Zoom <span id="zoomVal">100%</span></label>
+          <input type="range" id="zoom" min="100" max="300" value="100">
+        </div>
+        <div class="control">
+          <label for="posX">Posición horizontal <span id="posXVal">0</span></label>
+          <input type="range" id="posX" min="-100" max="100" value="0">
+        </div>
+        <div class="control">
+          <label for="posY">Posición vertical <span id="posYVal">0</span></label>
+          <input type="range" id="posY" min="-100" max="100" value="0">
+        </div>
+        <div class="row">
+          <button type="button" class="primary" id="downloadBase">Descargar base 1080×1920 (PNG)</button>
+          <button type="button" id="useBase">Usar esta base en el paso 2</button>
+        </div>
+
+        <h3>Prompt de limpieza</h3>
+        <label class="check" for="ownImage">
+          <input type="checkbox" id="ownImage">
+          <span>Confirmo que la imagen es mía o tengo permiso para retirar sus marcas de agua y nombres de autor.</span>
+        </label>
+        <textarea class="prompt" id="cleanPrompt" readonly aria-label="Prompt de limpieza"></textarea>
+        <div class="row" style="margin-top:10px">
+          <button type="button" class="primary" id="copyClean">Copiar prompt de limpieza</button>
+        </div>
+
+        <h3>Imagen ya limpia</h3>
+        <p class="hint">Cuando tu editor con IA te devuelva la imagen limpia, súbela aquí para pasar a la descomposición.</p>
+        <div class="row">
+          <label class="btn" for="cleanFileInput">Subir imagen limpia y pasar al paso 2</label>
+          <input type="file" id="cleanFileInput" accept="image/*" class="hidden">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PASO 2 -->
+  <section id="step2" role="tabpanel" aria-labelledby="tab2" class="hidden">
+    <div class="grid">
+      <div class="card">
+        <h2>Zona a trabajar</h2>
+        <p class="hint">Dibuja la <strong style="color:var(--red)">línea roja</strong> delimitando el espacio a descomponer, con rectángulo o trazo libre cerrado. Funciona con ratón y con el dedo.</p>
+        <div class="row">
+          <label class="btn" for="step2FileInput">Subir imagen</label>
+          <input type="file" id="step2FileInput" accept="image/*" class="hidden">
+          <span class="file-name" id="step2FileName"></span>
+        </div>
+        <canvas class="mark" id="markCanvas" width="1080" height="1920" aria-label="Imagen con la línea roja delimitadora"></canvas>
+        <div class="tools" role="group" aria-label="Herramienta de dibujo">
+          <button type="button" id="toolRect" aria-pressed="true">▭ Rectángulo</button>
+          <button type="button" id="toolFree" aria-pressed="false">✎ Trazo libre</button>
+          <button type="button" id="undoLine">Deshacer</button>
+          <button type="button" id="clearLines" class="danger">Borrar líneas</button>
+        </div>
+        <div class="row">
+          <button type="button" class="primary" id="downloadMarked">Descargar imagen marcada</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Elementos en orden de retirada</h2>
+        <p class="hint">Registra los elementos dentro de la línea roja en el orden en que deben desaparecer, de la última capa decorativa a la estructural.</p>
+        <div class="row">
+          <input type="text" id="newElement" class="grow" placeholder="Ej.: escultura-árbol" autocomplete="off">
+          <button type="button" class="primary" id="addElement">Añadir</button>
+        </div>
+        <h3>Pegar una lista</h3>
+        <textarea id="pasteList" rows="4" placeholder="Un elemento por línea:&#10;mariposa dorada&#10;plantas&#10;jardinera / banco"></textarea>
+        <div class="row" style="margin-top:8px">
+          <button type="button" id="addList">Añadir lista</button>
+        </div>
+
+        <h3>Secuencia de prompts</h3>
+        <div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
+        <p class="progress-label" id="progressLabel">Sin elementos todavía.</p>
+        <div id="elementList"></div>
+        <div id="finalStep"></div>
+        <div class="row" style="margin-top:14px">
+          <button type="button" class="primary" id="exportTxt">Exportar todos los prompts (.txt)</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>VP / VALPEST / ARQUITECTO · App VALPEST v1 · Los datos del proyecto se guardan localmente en tu navegador; las imágenes originales no se suben a ningún servidor.</footer>
+</div>
+<div class="status" id="status" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const STORAGE_KEY = "app-valpest-v1";
+
+const state = {
+  projectName: "",
+  ownImage: false,
+  mode: "crop",
+  zoom: 100, posX: 0, posY: 0,
+  shapes: [],
+  elements: [],        // {id, name, done, thumb}
+  finalDone: false,
+  finalThumb: null
+};
+let tool = "rect";
+let baseImg = null;    // imagen del paso 1
+let cleanImg = null;   // imagen del paso 2
+let quotaWarned = false;
+
+function uid(){ return Math.random().toString(36).slice(2,9) + Date.now().toString(36); }
+function slug(text){
+  return (text || "proyecto-valpest").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"") || "proyecto-valpest";
+}
+let statusTimer = null;
+function showStatus(msg){
+  const el = $("status");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+/* ---------- Guardado local ---------- */
+function save(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }catch(err){
+    // Cuota agotada (probablemente por miniaturas): guardar sin miniaturas.
+    try{
+      const slim = JSON.parse(JSON.stringify(state));
+      slim.elements.forEach(e => { e.thumb = null; });
+      slim.finalThumb = null;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(slim));
+      if(!quotaWarned){
+        quotaWarned = true;
+        showStatus("Guardado sin miniaturas: el navegador no tiene espacio para ellas.");
+      }
+    }catch(err2){
+      if(!quotaWarned){
+        quotaWarned = true;
+        showStatus("No se pudo guardar el proyecto en este navegador.");
+      }
+    }
+  }
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return;
+    const data = JSON.parse(raw);
+    Object.assign(state, data);
+    if(!Array.isArray(state.elements)) state.elements = [];
+    if(!Array.isArray(state.shapes)) state.shapes = [];
+  }catch(err){ /* datos dañados: empezar de cero */ }
+}
+
+/* ---------- Pestañas ---------- */
+function showStep(n){
+  $("step1").classList.toggle("hidden", n !== 1);
+  $("step2").classList.toggle("hidden", n !== 2);
+  $("tab1").setAttribute("aria-selected", n === 1 ? "true" : "false");
+  $("tab2").setAttribute("aria-selected", n === 2 ? "true" : "false");
+  if(n === 2) renderMark();
+}
+$("tab1").addEventListener("click", () => showStep(1));
+$("tab2").addEventListener("click", () => showStep(2));
+
+/* ---------- Proyecto ---------- */
+$("projectName").addEventListener("input", (e) => { state.projectName = e.target.value; save(); });
+$("resetBtn").addEventListener("click", () => {
+  if(confirm("¿Reiniciar el proyecto? Se borrarán el nombre, los elementos, el orden, el progreso y las líneas guardadas en este navegador.")){
+    try{ localStorage.removeItem(STORAGE_KEY); }catch(err){}
+    location.reload();
+  }
+});
+
+/* ---------- Paso 1: LIMPIEZA ---------- */
+function loadImageFile(file, onLoad){
+  if(!file || !file.type.startsWith("image/")){ showStatus("Ese archivo no es una imagen."); return; }
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => { onLoad(img, file.name); };
+  img.onerror = () => { URL.revokeObjectURL(url); showStatus("No se pudo leer la imagen."); };
+  img.src = url;
+}
+$("dropZone").addEventListener("click", () => $("fileInput").click());
+$("dropZone").addEventListener("keydown", (e) => {
+  if(e.key === "Enter" || e.key === " "){ e.preventDefault(); $("fileInput").click(); }
+});
+["dragenter","dragover"].forEach(ev => $("dropZone").addEventListener(ev, (e) => {
+  e.preventDefault(); $("dropZone").classList.add("over");
+}));
+["dragleave","drop"].forEach(ev => $("dropZone").addEventListener(ev, (e) => {
+  e.preventDefault(); $("dropZone").classList.remove("over");
+}));
+$("dropZone").addEventListener("drop", (e) => {
+  const file = e.dataTransfer.files && e.dataTransfer.files[0];
+  if(file) setBaseImage(file);
+});
+$("fileInput").addEventListener("change", (e) => {
+  if(e.target.files[0]) setBaseImage(e.target.files[0]);
+  e.target.value = "";
+});
+function setBaseImage(file){
+  loadImageFile(file, (img, name) => {
+    baseImg = img;
+    $("fileName").textContent = name + " · " + img.naturalWidth + "×" + img.naturalHeight;
+    drawPreview();
+    showStatus("Imagen cargada. Ajusta el encuadre 9:16.");
+  });
+}
+
+function drawBase(ctx, W, H){
+  ctx.fillStyle = "#0a0c0f";
+  ctx.fillRect(0, 0, W, H);
+  if(!baseImg){
+    ctx.fillStyle = "#8b95a5";
+    ctx.font = "600 " + Math.round(W * 0.045) + "px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("Sube una imagen", W/2, H/2 - 10);
+    ctx.font = Math.round(W * 0.034) + "px system-ui, sans-serif";
+    ctx.fillText("para verla en 9:16", W/2, H/2 + Math.round(W * 0.055));
+    return;
+  }
+  const iw = baseImg.naturalWidth, ih = baseImg.naturalHeight;
+  const zoom = state.zoom / 100;
+  const place = (scale) => {
+    const dw = iw * scale, dh = ih * scale;
+    const x = (W - dw) * (0.5 + state.posX / 200);
+    const y = (H - dh) * (0.5 + state.posY / 200);
+    return {x, y, dw, dh};
+  };
+  if(state.mode === "blur"){
+    // Fondo: la misma imagen cubriendo el lienzo, desenfocada y oscurecida.
+    const bgScale = Math.max(W/iw, H/ih) * 1.18;
+    const bw = iw * bgScale, bh = ih * bgScale;
+    ctx.save();
+    try{ ctx.filter = "blur(" + Math.round(W * 0.045) + "px) brightness(0.62) saturate(1.1)"; }catch(err){}
+    ctx.drawImage(baseImg, (W-bw)/2, (H-bh)/2, bw, bh);
+    ctx.restore();
+    const fg = place(Math.min(W/iw, H/ih) * zoom);
+    ctx.drawImage(baseImg, fg.x, fg.y, fg.dw, fg.dh);
+  }else{
+    const p = place(Math.max(W/iw, H/ih) * zoom);
+    ctx.drawImage(baseImg, p.x, p.y, p.dw, p.dh);
+  }
+}
+function drawPreview(){
+  const c = $("previewCanvas");
+  drawBase(c.getContext("2d"), c.width, c.height);
+}
+function setMode(mode){
+  state.mode = mode;
+  $("modeCrop").setAttribute("aria-pressed", mode === "crop" ? "true" : "false");
+  $("modeBlur").setAttribute("aria-pressed", mode === "blur" ? "true" : "false");
+  drawPreview(); save();
+}
+$("modeCrop").addEventListener("click", () => setMode("crop"));
+$("modeBlur").addEventListener("click", () => setMode("blur"));
+[["zoom","zoomVal","%"],["posX","posXVal",""],["posY","posYVal",""]].forEach(([id, label, suffix]) => {
+  $(id).addEventListener("input", (e) => {
+    state[id] = Number(e.target.value);
+    $(label).textContent = e.target.value + suffix;
+    drawPreview(); save();
+  });
+});
+
+function downloadCanvas(canvas, filename){
+  canvas.toBlob((blob) => {
+    if(!blob){ showStatus("No se pudo generar el PNG."); return; }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }, "image/png");
+}
+$("downloadBase").addEventListener("click", () => {
+  if(!baseImg){ showStatus("Sube primero una imagen."); return; }
+  const c = document.createElement("canvas");
+  c.width = 1080; c.height = 1920;
+  drawBase(c.getContext("2d"), 1080, 1920);
+  downloadCanvas(c, slug(state.projectName) + "-base-9x16.png");
+  showStatus("Base 1080×1920 descargada.");
+});
+$("useBase").addEventListener("click", () => {
+  if(!baseImg){ showStatus("Sube primero una imagen."); return; }
+  const c = document.createElement("canvas");
+  c.width = 1080; c.height = 1920;
+  drawBase(c.getContext("2d"), 1080, 1920);
+  const img = new Image();
+  img.onload = () => {
+    cleanImg = img;
+    $("step2FileName").textContent = "Base 9:16 del paso 1";
+    sizeMarkCanvas();
+    showStep(2);
+    showStatus("Base lista en el paso 2. Dibuja la línea roja.");
+  };
+  img.src = c.toDataURL("image/png");
+});
+
+function cleanPromptText(){
+  const lines = [
+    "Edita esta imagen y déjala limpia en formato vertical 9:16 (1080×1920), sin deformar el diseño.",
+    "Quita toda la interfaz de cualquier red social que aparezca: iconos, botones, barras, textos de la aplicación, contadores y cualquier elemento superpuesto de la app.",
+    "Reconstruye de forma natural y fotorrealista las partes de la escena que quedaban tapadas por esa interfaz.",
+    "Mantén intactos el diseño, los materiales, el encuadre, la perspectiva, las proporciones y la luz de la imagen original. No añadas ni retires elementos del diseño."
+  ];
+  if(state.ownImage){
+    lines.push("Retira también las marcas de agua y los nombres de autor que aparezcan sobre la imagen, reconstruyendo la superficie que hay debajo.");
+  }else{
+    lines.push("Preserva cualquier marca de agua o nombre de autor que aparezca en la imagen: no los retires ni los ocultes.");
+  }
+  lines.push("Devuelve solo la imagen limpia, sin textos ni marcos añadidos.");
+  return lines.join("\n");
+}
+function refreshCleanPrompt(){ $("cleanPrompt").value = cleanPromptText(); }
+$("ownImage").addEventListener("change", (e) => {
+  state.ownImage = e.target.checked;
+  refreshCleanPrompt(); save();
+});
+$("copyClean").addEventListener("click", () => copyText(cleanPromptText(), "Prompt de limpieza copiado."));
+
+$("cleanFileInput").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if(!file) return;
+  loadImageFile(file, (img, name) => {
+    cleanImg = img;
+    $("step2FileName").textContent = name;
+    sizeMarkCanvas();
+    showStep(2);
+    showStatus("Imagen limpia cargada. Dibuja la línea roja.");
+  });
+});
+
+/* ---------- Copiar ---------- */
+function copyText(text, okMsg){
+  const done = () => showStatus(okMsg);
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+  }else{
+    fallbackCopy(text, done);
+  }
+}
+function fallbackCopy(text, done){
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  try{ document.execCommand("copy"); done(); }
+  catch(err){ showStatus("No se pudo copiar automáticamente; selecciona el texto y cópialo."); }
+  ta.remove();
+}
+
+/* ---------- Paso 2: DESCOMPOSICIÓN ---------- */
+$("step2FileInput").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if(!file) return;
+  loadImageFile(file, (img, name) => {
+    cleanImg = img;
+    $("step2FileName").textContent = name;
+    sizeMarkCanvas();
+    showStatus("Imagen cargada. Dibuja la línea roja.");
+  });
+});
+function sizeMarkCanvas(){
+  const c = $("markCanvas");
+  if(cleanImg){
+    let scale = Math.min(1, 1080 / cleanImg.naturalWidth);
+    if(cleanImg.naturalHeight * scale > 1920) scale = 1920 / cleanImg.naturalHeight;
+    c.width = Math.max(2, Math.round(cleanImg.naturalWidth * scale));
+    c.height = Math.max(2, Math.round(cleanImg.naturalHeight * scale));
+  }else{
+    c.width = 1080; c.height = 1920;
+  }
+  // La caja en pantalla conserva la proporción del lienzo (sin letterbox),
+  // para que las coordenadas del ratón/dedo coincidan con la imagen.
+  c.style.width = "min(100%, " + (78 * c.width / c.height).toFixed(2) + "vh)";
+  renderMark();
+}
+function drawShape(ctx, shape, W, H){
+  ctx.beginPath();
+  if(shape.type === "rect"){
+    ctx.rect(shape.x * W, shape.y * H, shape.w * W, shape.h * H);
+  }else if(shape.points && shape.points.length){
+    shape.points.forEach(([x, y], i) => {
+      if(i === 0) ctx.moveTo(x * W, y * H); else ctx.lineTo(x * W, y * H);
+    });
+    ctx.closePath();
+  }
+  ctx.stroke();
+}
+let tempShape = null;
+function renderMark(){
+  const c = $("markCanvas");
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#0a0c0f";
+  ctx.fillRect(0, 0, c.width, c.height);
+  if(cleanImg){
+    ctx.drawImage(cleanImg, 0, 0, c.width, c.height);
+  }else{
+    ctx.fillStyle = "#8b95a5";
+    ctx.font = "600 " + Math.round(c.width * 0.04) + "px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("Sube la imagen limpia", c.width/2, c.height/2 - 8);
+    ctx.font = Math.round(c.width * 0.03) + "px system-ui, sans-serif";
+    ctx.fillText("y dibuja aquí la línea roja", c.width/2, c.height/2 + Math.round(c.width * 0.05));
+  }
+  ctx.strokeStyle = "#e5484d";
+  ctx.lineWidth = Math.max(4, c.width * 0.007);
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  state.shapes.forEach(s => drawShape(ctx, s, c.width, c.height));
+  if(tempShape) drawShape(ctx, tempShape, c.width, c.height);
+}
+function setTool(t){
+  tool = t;
+  $("toolRect").setAttribute("aria-pressed", t === "rect" ? "true" : "false");
+  $("toolFree").setAttribute("aria-pressed", t === "free" ? "true" : "false");
+}
+$("toolRect").addEventListener("click", () => setTool("rect"));
+$("toolFree").addEventListener("click", () => setTool("free"));
+$("undoLine").addEventListener("click", () => {
+  if(state.shapes.pop()){ renderMark(); save(); showStatus("Última línea deshecha."); }
+});
+$("clearLines").addEventListener("click", () => {
+  if(state.shapes.length && confirm("¿Borrar todas las líneas rojas?")){
+    state.shapes = []; renderMark(); save();
+  }
+});
+$("downloadMarked").addEventListener("click", () => {
+  if(!cleanImg){ showStatus("Sube primero la imagen limpia."); return; }
+  if(!state.shapes.length){ showStatus("Dibuja primero la línea roja."); return; }
+  renderMark();
+  downloadCanvas($("markCanvas"), slug(state.projectName) + "-linea-roja.png");
+  showStatus("Imagen marcada descargada.");
+});
+
+(function initDrawing(){
+  const c = $("markCanvas");
+  let drawing = false, start = null;
+  const pos = (e) => {
+    const r = c.getBoundingClientRect();
+    return [
+      Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)),
+      Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))
+    ];
+  };
+  c.addEventListener("pointerdown", (e) => {
+    if(!cleanImg){ showStatus("Sube primero la imagen limpia."); return; }
+    e.preventDefault();
+    c.setPointerCapture(e.pointerId);
+    drawing = true;
+    start = pos(e);
+    tempShape = tool === "rect"
+      ? {type:"rect", x:start[0], y:start[1], w:0, h:0}
+      : {type:"free", points:[start]};
+    renderMark();
+  });
+  c.addEventListener("pointermove", (e) => {
+    if(!drawing) return;
+    e.preventDefault();
+    const p = pos(e);
+    if(tool === "rect"){
+      tempShape = {
+        type:"rect",
+        x: Math.min(start[0], p[0]), y: Math.min(start[1], p[1]),
+        w: Math.abs(p[0] - start[0]), h: Math.abs(p[1] - start[1])
+      };
+    }else{
+      const pts = tempShape.points;
+      const last = pts[pts.length - 1];
+      if(Math.hypot(p[0]-last[0], p[1]-last[1]) > 0.004) pts.push(p);
+    }
+    renderMark();
+  });
+  const finish = () => {
+    if(!drawing) return;
+    drawing = false;
+    if(tempShape){
+      const valid = tempShape.type === "rect"
+        ? (tempShape.w > 0.01 && tempShape.h > 0.01)
+        : tempShape.points.length > 2;
+      if(valid){
+        state.shapes.push(tempShape);
+        save();
+        showStatus("Zona delimitada con la línea roja.");
+      }
+    }
+    tempShape = null;
+    renderMark();
+  };
+  c.addEventListener("pointerup", finish);
+  c.addEventListener("pointercancel", finish);
+})();
+
+/* ---------- Elementos y prompts ---------- */
+function elementPrompt(el, index){
+  return [
+    "Paso " + (index + 1) + " de la descomposición. Edita la imagen de entrada (la del paso anterior, con la zona de trabajo delimitada por una línea roja).",
+    "Retira únicamente este elemento dentro de la línea roja: " + (el.name || "(sin nombre)") + ".",
+    "No retires ni modifiques ningún otro elemento. Todo lo que quede fuera de la línea roja debe permanecer exactamente igual.",
+    "Mantén el mismo encuadre, cámara, perspectiva, proporciones, materiales y luz. Reconstruye de forma natural y fotorrealista la superficie que había detrás del elemento retirado.",
+    "Elimina la línea roja de la imagen resultante: es solo una marca de trabajo, no forma parte de la escena.",
+    "Devuelve solo la imagen editada, en el mismo formato vertical 9:16."
+  ].join("\n");
+}
+function finalPrompt(){
+  return [
+    "Paso final de la descomposición. Edita la imagen de entrada (la del paso anterior, con la zona de trabajo delimitada por una línea roja).",
+    "Retira todos los elementos que aún queden dentro de la línea roja hasta dejar únicamente la pared en blanco, limpia y vacía, dentro de la zona delimitada.",
+    "Todo lo que quede fuera de la línea roja debe permanecer exactamente igual. Mantén el mismo encuadre, cámara, perspectiva, proporciones y luz, y reconstruye la pared de forma natural y fotorrealista, coherente con el resto de la escena.",
+    "Elimina la línea roja de la imagen resultante: es solo una marca de trabajo, no forma parte de la escena.",
+    "Devuelve solo la imagen editada, en el mismo formato vertical 9:16."
+  ].join("\n");
+}
+
+function makeThumb(file, cb){
+  loadImageFile(file, (img) => {
+    const max = 260;
+    const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    cb(c.toDataURL("image/jpeg", 0.72));
+  });
+}
+
+function renderElements(){
+  const list = $("elementList");
+  list.innerHTML = "";
+  if(!state.elements.length){
+    list.innerHTML = '<div class="empty">Añade los elementos en orden de retirada para generar la secuencia de prompts.</div>';
+  }
+  state.elements.forEach((el, i) => {
+    const card = document.createElement("div");
+    card.className = "element" + (el.done ? " done" : "");
+
+    const head = document.createElement("div");
+    head.className = "element-head";
+    const num = document.createElement("span");
+    num.className = "num"; num.textContent = String(i + 1);
+    const name = document.createElement("input");
+    name.type = "text"; name.value = el.name;
+    name.setAttribute("aria-label", "Nombre del elemento " + (i + 1));
+    name.addEventListener("input", () => {
+      el.name = name.value;
+      pre.textContent = elementPrompt(el, i);
+      save();
+    });
+    const up = document.createElement("button");
+    up.type = "button"; up.className = "icon-btn"; up.textContent = "↑";
+    up.title = "Subir en el orden"; up.disabled = i === 0;
+    up.addEventListener("click", () => {
+      [state.elements[i-1], state.elements[i]] = [state.elements[i], state.elements[i-1]];
+      renderElements(); save();
+    });
+    const down = document.createElement("button");
+    down.type = "button"; down.className = "icon-btn"; down.textContent = "↓";
+    down.title = "Bajar en el orden"; down.disabled = i === state.elements.length - 1;
+    down.addEventListener("click", () => {
+      [state.elements[i+1], state.elements[i]] = [state.elements[i], state.elements[i+1]];
+      renderElements(); save();
+    });
+    const del = document.createElement("button");
+    del.type = "button"; del.className = "icon-btn danger"; del.textContent = "✕";
+    del.title = "Eliminar elemento";
+    del.addEventListener("click", () => {
+      state.elements.splice(i, 1);
+      renderElements(); save();
+    });
+    head.append(num, name, up, down, del);
+
+    const pre = document.createElement("pre");
+    pre.textContent = elementPrompt(el, i);
+
+    const actions = document.createElement("div");
+    actions.className = "row";
+    const copy = document.createElement("button");
+    copy.type = "button"; copy.className = "primary"; copy.textContent = "Copiar prompt";
+    copy.addEventListener("click", () => copyText(elementPrompt(el, i), "Prompt del paso " + (i + 1) + " copiado."));
+    const doneLabel = document.createElement("label");
+    doneLabel.className = "row";
+    const done = document.createElement("input");
+    done.type = "checkbox"; done.checked = !!el.done;
+    done.style.width = "18px"; done.style.height = "18px"; done.style.accentColor = "var(--ok)";
+    done.addEventListener("change", () => {
+      el.done = done.checked;
+      renderElements(); save();
+    });
+    doneLabel.append(done, document.createTextNode("Hecho"));
+    const thumbLabel = document.createElement("label");
+    thumbLabel.className = "btn";
+    thumbLabel.textContent = el.thumb ? "Cambiar resultado" : "Subir resultado";
+    const thumbInput = document.createElement("input");
+    thumbInput.type = "file"; thumbInput.accept = "image/*"; thumbInput.className = "hidden";
+    thumbInput.addEventListener("change", () => {
+      const f = thumbInput.files[0];
+      if(f) makeThumb(f, (dataUrl) => { el.thumb = dataUrl; renderElements(); save(); });
+    });
+    thumbLabel.appendChild(thumbInput);
+    actions.append(copy, doneLabel, thumbLabel);
+
+    card.append(head, pre, actions);
+    if(el.thumb){
+      const img = document.createElement("img");
+      img.className = "thumb"; img.src = el.thumb;
+      img.alt = "Resultado del paso " + (i + 1);
+      img.style.marginTop = "10px";
+      card.appendChild(img);
+    }
+    list.appendChild(card);
+  });
+
+  // Paso final: pared en blanco
+  const fin = $("finalStep");
+  fin.innerHTML = "";
+  const card = document.createElement("div");
+  card.className = "element" + (state.finalDone ? " done" : "");
+  const head = document.createElement("div");
+  head.className = "element-head";
+  const num = document.createElement("span");
+  num.className = "num"; num.textContent = String(state.elements.length + 1);
+  const title = document.createElement("strong");
+  title.textContent = "Final · Pared en blanco";
+  title.className = "grow";
+  head.append(num, title);
+  const pre = document.createElement("pre");
+  pre.textContent = finalPrompt();
+  const actions = document.createElement("div");
+  actions.className = "row";
+  const copy = document.createElement("button");
+  copy.type = "button"; copy.className = "primary"; copy.textContent = "Copiar prompt final";
+  copy.addEventListener("click", () => copyText(finalPrompt(), "Prompt final copiado."));
+  const doneLabel = document.createElement("label");
+  doneLabel.className = "row";
+  const done = document.createElement("input");
+  done.type = "checkbox"; done.checked = !!state.finalDone;
+  done.style.width = "18px"; done.style.height = "18px"; done.style.accentColor = "var(--ok)";
+  done.addEventListener("change", () => {
+    state.finalDone = done.checked;
+    renderElements(); save();
+  });
+  doneLabel.append(done, document.createTextNode("Hecho"));
+  const thumbLabel = document.createElement("label");
+  thumbLabel.className = "btn";
+  thumbLabel.textContent = state.finalThumb ? "Cambiar resultado" : "Subir resultado";
+  const thumbInput = document.createElement("input");
+  thumbInput.type = "file"; thumbInput.accept = "image/*"; thumbInput.className = "hidden";
+  thumbInput.addEventListener("change", () => {
+    const f = thumbInput.files[0];
+    if(f) makeThumb(f, (dataUrl) => { state.finalThumb = dataUrl; renderElements(); save(); });
+  });
+  thumbLabel.appendChild(thumbInput);
+  actions.append(copy, doneLabel, thumbLabel);
+  card.append(head, pre, actions);
+  if(state.finalThumb){
+    const img = document.createElement("img");
+    img.className = "thumb"; img.src = state.finalThumb;
+    img.alt = "Resultado final: pared en blanco";
+    img.style.marginTop = "10px";
+    card.appendChild(img);
+  }
+  fin.appendChild(card);
+
+  const total = state.elements.length + 1;
+  const doneCount = state.elements.filter(e => e.done).length + (state.finalDone ? 1 : 0);
+  const pct = Math.round(doneCount / total * 100);
+  $("progressBar").style.width = pct + "%";
+  $("progressLabel").textContent = state.elements.length
+    ? "Progreso: " + doneCount + " de " + total + " pasos (" + pct + "%)."
+    : "Añade elementos para generar la secuencia. El paso final de pared en blanco ya está listo.";
+}
+
+function addElements(names){
+  const clean = names.map(n => n.trim()).filter(Boolean);
+  if(!clean.length){ showStatus("Escribe al menos un elemento."); return; }
+  clean.forEach(name => state.elements.push({id: uid(), name, done:false, thumb:null}));
+  renderElements(); save();
+  showStatus(clean.length === 1 ? "Elemento añadido." : clean.length + " elementos añadidos.");
+}
+$("addElement").addEventListener("click", () => {
+  addElements([$("newElement").value]);
+  $("newElement").value = "";
+  $("newElement").focus();
+});
+$("newElement").addEventListener("keydown", (e) => {
+  if(e.key === "Enter"){ e.preventDefault(); $("addElement").click(); }
+});
+$("addList").addEventListener("click", () => {
+  addElements($("pasteList").value.split(/\r?\n/));
+  $("pasteList").value = "";
+});
+
+$("exportTxt").addEventListener("click", () => {
+  const parts = [];
+  parts.push("APP VALPEST — " + (state.projectName || "Proyecto sin nombre"));
+  parts.push("VP / VALPEST / ARQUITECTO");
+  parts.push("");
+  parts.push("=== PASO 1 · LIMPIEZA ===");
+  parts.push(cleanPromptText());
+  parts.push("");
+  parts.push("=== PASO 2 · DESCOMPOSICIÓN ===");
+  state.elements.forEach((el, i) => {
+    parts.push("");
+    parts.push("--- Prompt " + (i + 1) + ": retirar «" + el.name + "» ---");
+    parts.push(elementPrompt(el, i));
+  });
+  parts.push("");
+  parts.push("--- Prompt final: pared en blanco ---");
+  parts.push(finalPrompt());
+  parts.push("");
+  const blob = new Blob([parts.join("\n")], {type: "text/plain;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = slug(state.projectName) + "-prompts.txt";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  showStatus("Prompts exportados en .txt.");
+});
+
+/* ---------- Arranque ---------- */
+load();
+$("projectName").value = state.projectName || "";
+$("ownImage").checked = !!state.ownImage;
+$("zoom").value = state.zoom; $("zoomVal").textContent = state.zoom + "%";
+$("posX").value = state.posX; $("posXVal").textContent = state.posX;
+$("posY").value = state.posY; $("posYVal").textContent = state.posY;
+setMode(state.mode === "blur" ? "blur" : "crop");
+refreshCleanPrompt();
+drawPreview();
+sizeMarkCanvas();
+renderElements();
+</script>
+</body>
+</html>
