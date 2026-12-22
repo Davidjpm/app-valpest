@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>App VALPEST — Limpieza y descomposición</title>
-<meta name="description" content="VP / VALPEST / ARQUITECTO. Prepara una imagen en 9:16 y genera la secuencia de descomposición hasta la pared en blanco.">
+<meta name="description" content="VP / VALPEST / ARQUITECTO. Prepara una imagen en 9:16 y genera la secuencia de descomposición dentro de la zona delimitada.">
 <style>
   :root{
     --bg:#0d0f12; --panel:#161a20; --panel2:#1d222b; --line:#2b323e;
@@ -123,7 +123,7 @@
     <div>
       <div class="brand">VP / VALPEST / ARQUITECTO</div>
       <h1><span class="vp">App</span> VALPEST</h1>
-      <p class="sub">Limpia cualquier imagen a formato 9:16 y genera la secuencia de descomposición dentro de tu línea roja, hasta la pared en blanco.</p>
+      <p class="sub">Limpia cualquier imagen a formato 9:16 y genera la secuencia de descomposición dentro de tu línea roja, elemento a elemento.</p>
     </div>
     <div class="project">
       <label for="projectName">Proyecto</label>
@@ -237,7 +237,6 @@
         <div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
         <p class="progress-label" id="progressLabel">Sin elementos todavía.</p>
         <div id="elementList"></div>
-        <div id="finalStep"></div>
         <div class="row" style="margin-top:14px">
           <button type="button" class="primary" id="exportTxt">Exportar todos los prompts (.txt)</button>
         </div>
@@ -260,9 +259,7 @@ const state = {
   mode: "crop",
   zoom: 100, posX: 0, posY: 0,
   shapes: [],
-  elements: [],        // {id, name, done, thumb}
-  finalDone: false,
-  finalThumb: null
+  elements: []         // {id, name, done, thumb}
 };
 let tool = "rect";
 let baseImg = null;    // imagen del paso 1
@@ -292,7 +289,6 @@ function save(){
     try{
       const slim = JSON.parse(JSON.stringify(state));
       slim.elements.forEach(e => { e.thumb = null; });
-      slim.finalThumb = null;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(slim));
       if(!quotaWarned){
         quotaWarned = true;
@@ -312,6 +308,8 @@ function load(){
     if(!raw) return;
     const data = JSON.parse(raw);
     Object.assign(state, data);
+    delete state.finalDone;
+    delete state.finalThumb;
     if(!Array.isArray(state.elements)) state.elements = [];
     if(!Array.isArray(state.shapes)) state.shapes = [];
   }catch(err){ /* datos dañados: empezar de cero */ }
@@ -672,16 +670,6 @@ function elementPrompt(el, index){
     "Devuelve solo la imagen editada, en el mismo formato vertical 9:16."
   ].join("\n");
 }
-function finalPrompt(){
-  return [
-    "Paso final de la descomposición. Edita la imagen de entrada (la del paso anterior, con la zona de trabajo delimitada por una línea roja).",
-    "Retira todos los elementos que aún queden dentro de la línea roja hasta dejar únicamente la pared en blanco, limpia y vacía, dentro de la zona delimitada.",
-    "Todo lo que quede fuera de la línea roja debe permanecer exactamente igual. Mantén el mismo encuadre, cámara, perspectiva, proporciones y luz, y reconstruye la pared de forma natural y fotorrealista, coherente con el resto de la escena.",
-    "Elimina la línea roja de la imagen resultante: es solo una marca de trabajo, no forma parte de la escena.",
-    "Devuelve solo la imagen editada, en el mismo formato vertical 9:16."
-  ].join("\n");
-}
-
 function makeThumb(file, cb){
   loadImageFile(file, (img) => {
     const max = 260;
@@ -780,64 +768,14 @@ function renderElements(){
     list.appendChild(card);
   });
 
-  // Paso final: pared en blanco
-  const fin = $("finalStep");
-  fin.innerHTML = "";
-  const card = document.createElement("div");
-  card.className = "element" + (state.finalDone ? " done" : "");
-  const head = document.createElement("div");
-  head.className = "element-head";
-  const num = document.createElement("span");
-  num.className = "num"; num.textContent = String(state.elements.length + 1);
-  const title = document.createElement("strong");
-  title.textContent = "Final · Pared en blanco";
-  title.className = "grow";
-  head.append(num, title);
-  const pre = document.createElement("pre");
-  pre.textContent = finalPrompt();
-  const actions = document.createElement("div");
-  actions.className = "row";
-  const copy = document.createElement("button");
-  copy.type = "button"; copy.className = "primary"; copy.textContent = "Copiar prompt final";
-  copy.addEventListener("click", () => copyText(finalPrompt(), "Prompt final copiado."));
-  const doneLabel = document.createElement("label");
-  doneLabel.className = "row";
-  const done = document.createElement("input");
-  done.type = "checkbox"; done.checked = !!state.finalDone;
-  done.style.width = "18px"; done.style.height = "18px"; done.style.accentColor = "var(--ok)";
-  done.addEventListener("change", () => {
-    state.finalDone = done.checked;
-    renderElements(); save();
-  });
-  doneLabel.append(done, document.createTextNode("Hecho"));
-  const thumbLabel = document.createElement("label");
-  thumbLabel.className = "btn";
-  thumbLabel.textContent = state.finalThumb ? "Cambiar resultado" : "Subir resultado";
-  const thumbInput = document.createElement("input");
-  thumbInput.type = "file"; thumbInput.accept = "image/*"; thumbInput.className = "hidden";
-  thumbInput.addEventListener("change", () => {
-    const f = thumbInput.files[0];
-    if(f) makeThumb(f, (dataUrl) => { state.finalThumb = dataUrl; renderElements(); save(); });
-  });
-  thumbLabel.appendChild(thumbInput);
-  actions.append(copy, doneLabel, thumbLabel);
-  card.append(head, pre, actions);
-  if(state.finalThumb){
-    const img = document.createElement("img");
-    img.className = "thumb"; img.src = state.finalThumb;
-    img.alt = "Resultado final: pared en blanco";
-    img.style.marginTop = "10px";
-    card.appendChild(img);
-  }
-  fin.appendChild(card);
 
-  const total = state.elements.length + 1;
-  const doneCount = state.elements.filter(e => e.done).length + (state.finalDone ? 1 : 0);
-  const pct = Math.round(doneCount / total * 100);
+  const total = state.elements.length;
+  const doneCount = state.elements.filter(e => e.done).length;
+  const pct = total ? Math.round(doneCount / total * 100) : 0;
   $("progressBar").style.width = pct + "%";
   $("progressLabel").textContent = state.elements.length
     ? "Progreso: " + doneCount + " de " + total + " pasos (" + pct + "%)."
-    : "Añade elementos para generar la secuencia. El paso final de pared en blanco ya está listo.";
+    : "Añade elementos para generar la secuencia.";
 }
 
 function addElements(names){
@@ -874,9 +812,6 @@ $("exportTxt").addEventListener("click", () => {
     parts.push("--- Prompt " + (i + 1) + ": retirar «" + el.name + "» ---");
     parts.push(elementPrompt(el, i));
   });
-  parts.push("");
-  parts.push("--- Prompt final: pared en blanco ---");
-  parts.push(finalPrompt());
   parts.push("");
   const blob = new Blob([parts.join("\n")], {type: "text/plain;charset=utf-8"});
   const a = document.createElement("a");

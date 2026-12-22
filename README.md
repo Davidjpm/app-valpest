@@ -5,7 +5,7 @@
 Aplicación web para preparar los vídeos de arquitectura de VALPEST en dos pasos:
 
 1. **LIMPIEZA** — adapta cualquier imagen a formato vertical 9:16 y genera el prompt para quitarle la interfaz de cualquier red social, dejando una imagen limpia lista para el siguiente paso.
-2. **DESCOMPOSICIÓN** — delimita con una línea roja el espacio a trabajar y genera la secuencia numerada de prompts que retiran los elementos uno a uno, hasta llegar a la pared en blanco.
+2. **DESCOMPOSICIÓN** — delimita con una línea roja el espacio a trabajar y genera la secuencia numerada de prompts que retiran los elementos uno a uno dentro de la zona delimitada.
 
 Es una primera versión para ir probándola y seguir ajustándola, modificándola e incluyendo más funciones.
 
@@ -34,7 +34,6 @@ Todo funciona en el navegador: las imágenes no se suben a ningún servidor. El 
 2. Registra los **elementos dentro de la zona en orden de retirada** (de la última capa decorativa a la estructural): uno a uno o pegando una lista, un elemento por línea. Puedes editarlos, reordenarlos (↑/↓) y eliminarlos.
 3. La app genera la **secuencia numerada de prompts** listos para copiar:
    - Un prompt por elemento, que retira solo ese elemento dentro de la línea roja, mantiene intacto lo de fuera, el encuadre, la perspectiva y la luz, elimina la línea roja de la salida y reconstruye la superficie que había detrás.
-   - Un **prompt final** que deja la **pared en blanco** dentro de la zona delimitada.
 4. Marca cada paso como **hecho** (con barra de progreso) y, si quieres, sube la **imagen resultante** de cada paso como miniatura para seguir la cadena.
 5. **Exporta todos los prompts** (limpieza + descomposición) a un archivo `.txt`.
 
