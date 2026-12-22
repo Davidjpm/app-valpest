@@ -2,10 +2,11 @@
 
 **VP / VALPEST / ARQUITECTO**
 
-Aplicación web para preparar los vídeos de arquitectura de VALPEST en dos pasos:
+Aplicación web para preparar los vídeos de arquitectura de VALPEST en tres pasos:
 
 1. **LIMPIEZA** — adapta cualquier imagen a formato vertical 9:16 y genera el prompt para quitarle la interfaz de cualquier red social, dejando una imagen limpia lista para el siguiente paso.
-2. **DESCOMPOSICIÓN** — delimita con una línea roja el espacio a trabajar y genera la secuencia numerada de prompts que retiran los elementos uno a uno dentro de la zona delimitada.
+2. **ELEMENTOS** — delimita con una línea roja la zona a trabajar y, con ayuda de la IA, identifica los elementos arquitectónicos, de diseño y decoración dentro de esa zona, creando la lista en secuencia de descomposición.
+3. **DESCOMPOSICIÓN** — genera la secuencia numerada de prompts que retiran los elementos de la lista uno a uno dentro de la zona delimitada.
 
 Es una primera versión para ir probándola y seguir ajustándola, modificándola e incluyendo más funciones.
 
@@ -26,22 +27,26 @@ Todo funciona en el navegador: las imágenes no se suben a ningún servidor. El 
 3. Descarga la **base 1080×1920 en PNG**.
 4. Copia el **prompt de limpieza** y ejecútalo en tu editor de imágenes con IA: quita toda la interfaz de red social (iconos, botones, barras, textos de la app) reconstruyendo la escena tapada, manteniendo diseño, encuadre y luz.
    - Las **marcas de agua y nombres de autor** solo se incluyen en el prompt si marcas la casilla confirmando que la imagen es tuya o tienes permiso. Si no la marcas, el prompt preserva la atribución.
-5. Sube de vuelta la **imagen ya limpia** para pasar al paso 2 (o usa directamente la base 9:16).
+5. Sube de vuelta la **imagen ya limpia** para pasar al paso 2 · ELEMENTOS (o usa directamente la base 9:16).
 
-## Paso 2 · DESCOMPOSICIÓN
+## Paso 2 · ELEMENTOS
 
-1. Dibuja la **línea roja** delimitando el espacio a trabajar, con **rectángulo** o **trazo libre cerrado**, con ratón o con el dedo. Puedes deshacer y borrar líneas, y descargar la imagen marcada.
-2. Registra los **elementos dentro de la zona en orden de retirada** (de la última capa decorativa a la estructural): uno a uno o pegando una lista, un elemento por línea. Puedes editarlos, reordenarlos (↑/↓) y eliminarlos.
-3. La app genera la **secuencia numerada de prompts** listos para copiar:
-   - Un prompt por elemento, que retira solo ese elemento dentro de la línea roja, mantiene intacto lo de fuera, el encuadre, la perspectiva y la luz, elimina la línea roja de la salida y reconstruye la superficie que había detrás.
-4. Marca cada paso como **hecho** (con barra de progreso) y, si quieres, sube la **imagen resultante** de cada paso como miniatura para seguir la cadena.
-5. **Exporta todos los prompts** (limpieza + descomposición) a un archivo `.txt`.
+1. En **Zona a trabajar**, dibuja la **línea roja** delimitando la zona donde la IA debe identificar los elementos, con **rectángulo** o **trazo libre cerrado**, con ratón o con el dedo. Puedes deshacer y borrar líneas, y descargar la imagen marcada.
+2. Copia el **prompt de identificación** y ejecútalo en tu IA junto con la imagen marcada: identificará los elementos arquitectónicos, de diseño y decoración dentro de la línea roja, ordenados en secuencia de descomposición (de la última capa decorativa a la estructural), un elemento por línea.
+3. Pega la **lista devuelta por la IA** y pulsa **Crear la lista de elementos**. Revisa la lista: corrige nombres, reordena (↑/↓), elimina lo que sobre o añade elementos a mano.
+4. Con la lista lista, pasa al paso 3 · DESCOMPOSICIÓN.
+
+## Paso 3 · DESCOMPOSICIÓN
+
+1. La app genera la **secuencia numerada de prompts** listos para copiar, un prompt por elemento de la lista, que retira solo ese elemento dentro de la línea roja, mantiene intacto lo de fuera, el encuadre, la perspectiva y la luz, elimina la línea roja de la salida y reconstruye la superficie que había detrás. No hay prompt final automático: la secuencia termina con el último elemento de la lista.
+2. Marca cada paso como **hecho** (con barra de progreso) y, si quieres, sube la **imagen resultante** de cada paso como miniatura para seguir la cadena.
+3. **Exporta todos los prompts** (limpieza + identificación + lista + descomposición) a un archivo `.txt`.
 
 El botón **Reiniciar proyecto** borra, con confirmación, los datos guardados en el navegador.
 
 ## Limitaciones de esta versión
 
-- La **identificación de los elementos** la hace el usuario: la app no analiza la imagen con IA.
+- La **identificación de los elementos** la hace tu IA mediante el prompt de identificación que genera la app (esta versión portable no analiza la imagen por sí misma): tú pegas la lista devuelta y la revisas.
 - La limpieza y la descomposición se ejecutan mediante los **prompts generados**, en el editor de imágenes con IA que uses.
 - Las imágenes originales no se guardan en el navegador (solo miniaturas comprimidas de los resultados, si hay espacio); al recargar la página hay que volver a subir la imagen de trabajo.
 

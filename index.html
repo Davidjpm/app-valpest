@@ -123,7 +123,7 @@
     <div>
       <div class="brand">VP / VALPEST / ARQUITECTO</div>
       <h1><span class="vp">App</span> VALPEST</h1>
-      <p class="sub">Limpia cualquier imagen a formato 9:16 y genera la secuencia de descomposición dentro de tu línea roja, elemento a elemento.</p>
+      <p class="sub">Limpia cualquier imagen a formato 9:16, identifica con ayuda de la IA los elementos dentro de tu línea roja y genera la secuencia de descomposición.</p>
     </div>
     <div class="project">
       <label for="projectName">Proyecto</label>
@@ -132,11 +132,12 @@
     </div>
   </header>
 
-  <p class="notice"><strong>Primera versión:</strong> la identificación de los elementos la haces tú y los prompts que genera la app se ejecutan en tu editor de imágenes con IA. Todo se guarda solo en este navegador.</p>
+  <p class="notice"><strong>Cómo funciona:</strong> la app genera los prompts y tu IA identifica y edita: en ELEMENTOS copias el prompt de identificación, lo ejecutas con la imagen marcada y pegas aquí la lista que te devuelva. Todo se guarda solo en este navegador.</p>
 
   <nav class="tabs" role="tablist" aria-label="Pasos">
     <button type="button" role="tab" id="tab1" aria-selected="true" aria-controls="step1">1 · LIMPIEZA</button>
-    <button type="button" role="tab" id="tab2" aria-selected="false" aria-controls="step2">2 · DESCOMPOSICIÓN</button>
+    <button type="button" role="tab" id="tab2" aria-selected="false" aria-controls="step2">2 · ELEMENTOS</button>
+    <button type="button" role="tab" id="tab3" aria-selected="false" aria-controls="step3">3 · DESCOMPOSICIÓN</button>
   </nav>
 
   <!-- PASO 1 -->
@@ -188,7 +189,7 @@
         </div>
 
         <h3>Imagen ya limpia</h3>
-        <p class="hint">Cuando tu editor con IA te devuelva la imagen limpia, súbela aquí para pasar a la descomposición.</p>
+        <p class="hint">Cuando tu editor con IA te devuelva la imagen limpia, súbela aquí para pasar a ELEMENTOS.</p>
         <div class="row">
           <label class="btn" for="cleanFileInput">Subir imagen limpia y pasar al paso 2</label>
           <input type="file" id="cleanFileInput" accept="image/*" class="hidden">
@@ -197,12 +198,12 @@
     </div>
   </section>
 
-  <!-- PASO 2 -->
+  <!-- PASO 2 · ELEMENTOS -->
   <section id="step2" role="tabpanel" aria-labelledby="tab2" class="hidden">
     <div class="grid">
       <div class="card">
         <h2>Zona a trabajar</h2>
-        <p class="hint">Dibuja la <strong style="color:var(--red)">línea roja</strong> delimitando el espacio a descomponer, con rectángulo o trazo libre cerrado. Funciona con ratón y con el dedo.</p>
+        <p class="hint">Dibuja la <strong style="color:var(--red)">línea roja</strong> delimitando la zona donde la IA debe identificar los elementos, con rectángulo o trazo libre cerrado. Funciona con ratón y con el dedo.</p>
         <div class="row">
           <label class="btn" for="step2FileInput">Subir imagen</label>
           <input type="file" id="step2FileInput" accept="image/*" class="hidden">
@@ -221,25 +222,43 @@
       </div>
 
       <div class="card">
-        <h2>Elementos en orden de retirada</h2>
-        <p class="hint">Registra los elementos dentro de la línea roja en el orden en que deben desaparecer, de la última capa decorativa a la estructural.</p>
-        <div class="row">
-          <input type="text" id="newElement" class="grow" placeholder="Ej.: escultura-árbol" autocomplete="off">
-          <button type="button" class="primary" id="addElement">Añadir</button>
-        </div>
-        <h3>Pegar una lista</h3>
-        <textarea id="pasteList" rows="4" placeholder="Un elemento por línea:&#10;mariposa dorada&#10;plantas&#10;jardinera / banco"></textarea>
-        <div class="row" style="margin-top:8px">
-          <button type="button" id="addList">Añadir lista</button>
+        <h2>Identificación con IA</h2>
+        <p class="hint">1. Descarga la imagen marcada. 2. Copia este prompt y ejecútalo en tu IA junto con esa imagen: identificará los elementos arquitectónicos, de diseño y decoración dentro de la línea roja, en secuencia de descomposición. 3. Pega abajo la lista que te devuelva.</p>
+        <textarea class="prompt" id="identifyPrompt" readonly aria-label="Prompt de identificación de elementos"></textarea>
+        <div class="row" style="margin-top:10px">
+          <button type="button" class="primary" id="copyIdentify">Copiar prompt de identificación</button>
         </div>
 
-        <h3>Secuencia de prompts</h3>
-        <div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
-        <p class="progress-label" id="progressLabel">Sin elementos todavía.</p>
-        <div id="elementList"></div>
-        <div class="row" style="margin-top:14px">
-          <button type="button" class="primary" id="exportTxt">Exportar todos los prompts (.txt)</button>
+        <h3>Lista devuelta por la IA</h3>
+        <textarea id="pasteList" rows="5" placeholder="Pega aquí la lista, un elemento por línea:&#10;cojines decorativos&#10;plantas&#10;mesa central"></textarea>
+        <div class="row" style="margin-top:8px">
+          <button type="button" class="primary" id="addList">Crear la lista de elementos</button>
         </div>
+
+        <h3>Elementos en secuencia de descomposición</h3>
+        <p class="hint">Revisa la lista: corrige nombres, reordena con ↑/↓ o elimina lo que sobre. También puedes añadir un elemento a mano.</p>
+        <div id="identifiedList"></div>
+        <div class="row" style="margin-top:10px">
+          <input type="text" id="newElement" class="grow" placeholder="Añadir a mano: ej. escultura-árbol" autocomplete="off">
+          <button type="button" id="addElement">Añadir</button>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <button type="button" class="primary" id="goStep3">Lista lista: pasar a DESCOMPOSICIÓN</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PASO 3 · DESCOMPOSICIÓN -->
+  <section id="step3" role="tabpanel" aria-labelledby="tab3" class="hidden">
+    <div class="card">
+      <h2>Secuencia de prompts de descomposición</h2>
+      <p class="hint">Un prompt por elemento de la lista de ELEMENTOS, en ese orden. Ejecuta cada prompt sobre la imagen del paso anterior.</p>
+      <div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
+      <p class="progress-label" id="progressLabel">Sin elementos todavía.</p>
+      <div id="elementList"></div>
+      <div class="row" style="margin-top:14px">
+        <button type="button" class="primary" id="exportTxt">Exportar todos los prompts (.txt)</button>
       </div>
     </div>
   </section>
@@ -319,12 +338,20 @@ function load(){
 function showStep(n){
   $("step1").classList.toggle("hidden", n !== 1);
   $("step2").classList.toggle("hidden", n !== 2);
+  $("step3").classList.toggle("hidden", n !== 3);
   $("tab1").setAttribute("aria-selected", n === 1 ? "true" : "false");
   $("tab2").setAttribute("aria-selected", n === 2 ? "true" : "false");
+  $("tab3").setAttribute("aria-selected", n === 3 ? "true" : "false");
   if(n === 2) renderMark();
 }
 $("tab1").addEventListener("click", () => showStep(1));
 $("tab2").addEventListener("click", () => showStep(2));
+$("tab3").addEventListener("click", () => showStep(3));
+$("goStep3").addEventListener("click", () => {
+  if(!state.elements.length){ showStatus("Primero crea la lista de elementos."); return; }
+  showStep(3);
+  showStatus("Secuencia de descomposición lista con " + state.elements.length + " elementos.");
+});
 
 /* ---------- Proyecto ---------- */
 $("projectName").addEventListener("input", (e) => { state.projectName = e.target.value; save(); });
@@ -457,7 +484,7 @@ $("useBase").addEventListener("click", () => {
     $("step2FileName").textContent = "Base 9:16 del paso 1";
     sizeMarkCanvas();
     showStep(2);
-    showStatus("Base lista en el paso 2. Dibuja la línea roja.");
+    showStatus("Base lista en ELEMENTOS. Dibuja la línea roja de la zona a identificar.");
   };
   img.src = c.toDataURL("image/png");
 });
@@ -483,6 +510,18 @@ $("ownImage").addEventListener("change", (e) => {
   refreshCleanPrompt(); save();
 });
 $("copyClean").addEventListener("click", () => copyText(cleanPromptText(), "Prompt de limpieza copiado."));
+
+function identifyPromptText(){
+  return [
+    "Analiza esta imagen. La zona de trabajo está delimitada por una línea roja.",
+    "Identifica todos los elementos arquitectónicos, de diseño y de decoración que estén dentro de la línea roja. Ignora todo lo que quede fuera de la zona delimitada y no incluyas la propia línea roja.",
+    "Ordénalos en la secuencia en que deberían retirarse en una descomposición del diseño: primero la última capa decorativa y los objetos sueltos, después el mobiliario y los elementos de diseño, y al final los elementos arquitectónicos y estructurales.",
+    "Agrupa en un solo elemento lo que se retiraría de una vez (por ejemplo, todos los cojines juntos) y nombra cada elemento de forma breve y clara, para poder pedir su retirada en un prompt.",
+    "Devuelve únicamente la lista, un elemento por línea, sin numeración, sin viñetas y sin explicaciones."
+  ].join("\n");
+}
+function refreshIdentifyPrompt(){ $("identifyPrompt").value = identifyPromptText(); }
+$("copyIdentify").addEventListener("click", () => copyText(identifyPromptText(), "Prompt de identificación copiado. Ejecútalo en tu IA con la imagen marcada."));
 
 $("cleanFileInput").addEventListener("change", (e) => {
   const file = e.target.files[0];
@@ -682,11 +721,54 @@ function makeThumb(file, cb){
   });
 }
 
+function renderIdentified(){
+  const box = $("identifiedList");
+  box.innerHTML = "";
+  if(!state.elements.length){
+    box.innerHTML = '<div class="empty">Sin elementos todavía. Pega la lista de la IA o añade elementos a mano.</div>';
+    return;
+  }
+  state.elements.forEach((el, i) => {
+    const row = document.createElement("div");
+    row.className = "element-head";
+    row.style.marginBottom = "8px";
+    const num = document.createElement("span");
+    num.className = "num"; num.textContent = String(i + 1);
+    const name = document.createElement("input");
+    name.type = "text"; name.value = el.name; name.className = "grow";
+    name.setAttribute("aria-label", "Elemento " + (i + 1));
+    name.addEventListener("input", () => { el.name = name.value; save(); renderElements(); });
+    const up = document.createElement("button");
+    up.type = "button"; up.className = "icon-btn"; up.textContent = "↑";
+    up.title = "Subir en la secuencia"; up.disabled = i === 0;
+    up.addEventListener("click", () => {
+      [state.elements[i-1], state.elements[i]] = [state.elements[i], state.elements[i-1]];
+      renderIdentified(); renderElements(); save();
+    });
+    const down = document.createElement("button");
+    down.type = "button"; down.className = "icon-btn"; down.textContent = "↓";
+    down.title = "Bajar en la secuencia"; down.disabled = i === state.elements.length - 1;
+    down.addEventListener("click", () => {
+      [state.elements[i+1], state.elements[i]] = [state.elements[i], state.elements[i+1]];
+      renderIdentified(); renderElements(); save();
+    });
+    const del = document.createElement("button");
+    del.type = "button"; del.className = "icon-btn danger"; del.textContent = "✕";
+    del.title = "Eliminar elemento";
+    del.addEventListener("click", () => {
+      state.elements.splice(i, 1);
+      renderIdentified(); renderElements(); save();
+    });
+    row.append(num, name, up, down, del);
+    box.appendChild(row);
+  });
+}
+
 function renderElements(){
   const list = $("elementList");
   list.innerHTML = "";
   if(!state.elements.length){
-    list.innerHTML = '<div class="empty">Añade los elementos en orden de retirada para generar la secuencia de prompts.</div>';
+    list.innerHTML = '<div class="empty">Todavía no hay elementos: crea la lista en el paso 2 · ELEMENTOS.</div>';
   }
   state.elements.forEach((el, i) => {
     const card = document.createElement("div");
@@ -696,36 +778,10 @@ function renderElements(){
     head.className = "element-head";
     const num = document.createElement("span");
     num.className = "num"; num.textContent = String(i + 1);
-    const name = document.createElement("input");
-    name.type = "text"; name.value = el.name;
-    name.setAttribute("aria-label", "Nombre del elemento " + (i + 1));
-    name.addEventListener("input", () => {
-      el.name = name.value;
-      pre.textContent = elementPrompt(el, i);
-      save();
-    });
-    const up = document.createElement("button");
-    up.type = "button"; up.className = "icon-btn"; up.textContent = "↑";
-    up.title = "Subir en el orden"; up.disabled = i === 0;
-    up.addEventListener("click", () => {
-      [state.elements[i-1], state.elements[i]] = [state.elements[i], state.elements[i-1]];
-      renderElements(); save();
-    });
-    const down = document.createElement("button");
-    down.type = "button"; down.className = "icon-btn"; down.textContent = "↓";
-    down.title = "Bajar en el orden"; down.disabled = i === state.elements.length - 1;
-    down.addEventListener("click", () => {
-      [state.elements[i+1], state.elements[i]] = [state.elements[i], state.elements[i+1]];
-      renderElements(); save();
-    });
-    const del = document.createElement("button");
-    del.type = "button"; del.className = "icon-btn danger"; del.textContent = "✕";
-    del.title = "Eliminar elemento";
-    del.addEventListener("click", () => {
-      state.elements.splice(i, 1);
-      renderElements(); save();
-    });
-    head.append(num, name, up, down, del);
+    const name = document.createElement("strong");
+    name.textContent = el.name || "(sin nombre)";
+    name.className = "grow";
+    head.append(num, name);
 
     const pre = document.createElement("pre");
     pre.textContent = elementPrompt(el, i);
@@ -775,14 +831,14 @@ function renderElements(){
   $("progressBar").style.width = pct + "%";
   $("progressLabel").textContent = state.elements.length
     ? "Progreso: " + doneCount + " de " + total + " pasos (" + pct + "%)."
-    : "Añade elementos para generar la secuencia.";
+    : "Crea la lista en ELEMENTOS para generar la secuencia.";
 }
 
 function addElements(names){
   const clean = names.map(n => n.trim()).filter(Boolean);
   if(!clean.length){ showStatus("Escribe al menos un elemento."); return; }
   clean.forEach(name => state.elements.push({id: uid(), name, done:false, thumb:null}));
-  renderElements(); save();
+  renderIdentified(); renderElements(); save();
   showStatus(clean.length === 1 ? "Elemento añadido." : clean.length + " elementos añadidos.");
 }
 $("addElement").addEventListener("click", () => {
@@ -794,8 +850,14 @@ $("newElement").addEventListener("keydown", (e) => {
   if(e.key === "Enter"){ e.preventDefault(); $("addElement").click(); }
 });
 $("addList").addEventListener("click", () => {
-  addElements($("pasteList").value.split(/\r?\n/));
+  const names = $("pasteList").value.split(/\r?\n/)
+    .map(n => n.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim()).filter(Boolean);
+  if(!names.length){ showStatus("Pega primero la lista que te devolvió la IA."); return; }
+  if(state.elements.length && !confirm("Esto sustituirá la lista actual de " + state.elements.length + " elementos por la nueva lista de " + names.length + ". ¿Continuar?")) return;
+  state.elements = names.map(name => ({id: uid(), name, done:false, thumb:null}));
+  renderIdentified(); renderElements(); save();
   $("pasteList").value = "";
+  showStatus("Lista creada con " + names.length + " elementos. Revísala y pasa a DESCOMPOSICIÓN.");
 });
 
 $("exportTxt").addEventListener("click", () => {
@@ -806,7 +868,14 @@ $("exportTxt").addEventListener("click", () => {
   parts.push("=== PASO 1 · LIMPIEZA ===");
   parts.push(cleanPromptText());
   parts.push("");
-  parts.push("=== PASO 2 · DESCOMPOSICIÓN ===");
+  parts.push("=== PASO 2 · ELEMENTOS ===");
+  parts.push("--- Prompt de identificación (con la imagen marcada) ---");
+  parts.push(identifyPromptText());
+  parts.push("");
+  parts.push("--- Lista de elementos en secuencia de descomposición ---");
+  state.elements.forEach((el, i) => parts.push((i + 1) + ". " + el.name));
+  parts.push("");
+  parts.push("=== PASO 3 · DESCOMPOSICIÓN ===");
   state.elements.forEach((el, i) => {
     parts.push("");
     parts.push("--- Prompt " + (i + 1) + ": retirar «" + el.name + "» ---");
@@ -833,8 +902,10 @@ $("posX").value = state.posX; $("posXVal").textContent = state.posX;
 $("posY").value = state.posY; $("posYVal").textContent = state.posY;
 setMode(state.mode === "blur" ? "blur" : "crop");
 refreshCleanPrompt();
+refreshIdentifyPrompt();
 drawPreview();
 sizeMarkCanvas();
+renderIdentified();
 renderElements();
 </script>
 </body>
