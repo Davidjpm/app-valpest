@@ -2,11 +2,12 @@
 
 **VP / VALPEST / ARQUITECTO**
 
-Aplicación web para preparar los vídeos de arquitectura de VALPEST en tres pasos:
+Aplicación web para preparar los vídeos de arquitectura de VALPEST en cuatro pasos:
 
 1. **LIMPIEZA** — adapta cualquier imagen a formato vertical 9:16 y genera el prompt para quitarle la interfaz de cualquier red social, dejando una imagen limpia lista para el siguiente paso.
 2. **ELEMENTOS** — delimita con una línea roja la zona a trabajar y, con ayuda de la IA, identifica los elementos arquitectónicos, de diseño y decoración dentro de esa zona, creando la lista en secuencia de descomposición.
 3. **DESCOMPOSICIÓN** — genera la secuencia numerada de prompts que retiran los elementos de la lista uno a uno dentro de la zona delimitada.
+4. **COMPLEMENTO** — genera tres versiones de la imagen inicial con todos los elementos: boceto a lápiz de punta fina, boceto a colores en tonalidades pasteles y dibujo técnico esquemático con cotas de algunos elementos de la descomposición.
 
 Es una primera versión para ir probándola y seguir ajustándola, modificándola e incluyendo más funciones.
 
@@ -45,7 +46,17 @@ Todo funciona en el navegador: las imágenes no se suben a ningún servidor. El 
 1. La app genera la **secuencia numerada de prompts** listos para copiar, un prompt por elemento de la lista, que retira solo ese elemento dentro de la línea roja, mantiene intacto lo de fuera, el encuadre, la perspectiva y la luz, elimina la línea roja de la salida y reconstruye la superficie que había detrás. No hay prompt final automático: la secuencia termina con el último elemento de la lista.
 2. Para cada elemento, pulsa **Eliminar elemento**: la app copia el prompt y descarga la **imagen anterior de la secuencia** (la limpia en el primer paso; el resultado aprobado del paso anterior en los demás) para ejecutarlo en tu IA. En la app de Muse la eliminación también es automática dentro de la app.
 3. **Sube el resultado**, revísalo y pulsa **Aprobar resultado**: se activa la casilla **HECHO**, avanza el progreso y esa imagen queda como la anterior del siguiente paso.
-4. **Exporta todos los prompts** (limpieza + identificación + lista + descomposición) a un archivo `.txt`.
+4. **Exporta todos los prompts** (limpieza + identificación + lista + descomposición + complemento) a un archivo `.txt`.
+
+## Paso 4 · COMPLEMENTO
+
+Tres tarjetas, una por versión, todas sobre la **imagen inicial con todos los elementos** y en el mismo encuadre 9:16:
+
+1. **Boceto a lápiz de punta fina** — trazo fino de grafito sobre papel blanco, sin color ni cotas.
+2. **Boceto a colores pastel** — línea delicada con los colores originales suavizados a tonalidades pasteles.
+3. **Dibujo técnico esquemático** — líneas de plano simplificadas, acotando algunos de los elementos trabajados en DESCOMPOSICIÓN con medidas de referencia y etiquetas.
+
+En cada tarjeta, **Generar** copia el prompt y descarga la imagen inicial para ejecutarlo en tu IA (en la app de Muse la generación también es automática dentro de la app); también puedes **copiar el prompt**, **subir el resultado** para guardarlo en la tarjeta y **descargarlo**.
 
 El botón **Reiniciar proyecto** borra, con confirmación, los datos guardados en el navegador.
 

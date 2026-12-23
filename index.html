@@ -138,6 +138,7 @@
     <button type="button" role="tab" id="tab1" aria-selected="true" aria-controls="step1">1 · LIMPIEZA</button>
     <button type="button" role="tab" id="tab2" aria-selected="false" aria-controls="step2">2 · ELEMENTOS</button>
     <button type="button" role="tab" id="tab3" aria-selected="false" aria-controls="step3">3 · DESCOMPOSICIÓN</button>
+    <button type="button" role="tab" id="tab4" aria-selected="false" aria-controls="step4">4 · COMPLEMENTO</button>
   </nav>
 
   <!-- PASO 1 -->
@@ -278,6 +279,49 @@
     </div>
   </section>
 
+  <!-- PASO 4 · COMPLEMENTO -->
+  <section id="step4" role="tabpanel" aria-labelledby="tab4" class="hidden">
+    <div class="card" style="margin-bottom:16px">
+      <h2>Complementos de la imagen inicial</h2>
+      <p class="hint">Tres versiones de la imagen inicial con todos los elementos, en el mismo encuadre 9:16. Pulsa <strong>Generar</strong> en cada una: se copia su prompt y se descarga la imagen inicial para ejecutarlo en tu IA; luego sube el resultado para guardarlo y descargarlo. En la app de Muse la generación también es automática dentro de la app.</p>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h2>Boceto a lápiz de punta fina</h2>
+        <textarea class="prompt" id="promptPencil" readonly aria-label="Prompt del boceto a lápiz"></textarea>
+        <div class="row" style="margin-top:10px">
+          <button type="button" class="primary" data-generate="pencil">Generar</button>
+          <button type="button" data-copy="pencil">Copiar prompt</button>
+          <label class="btn">Subir resultado<input type="file" accept="image/*" class="hidden" data-upload="pencil"></label>
+          <button type="button" data-download="pencil" disabled>Descargar</button>
+        </div>
+        <img class="thumb" id="thumbPencil" alt="Boceto a lápiz de punta fina" style="display:none;margin-top:10px">
+      </div>
+      <div class="card">
+        <h2>Boceto a colores pastel</h2>
+        <textarea class="prompt" id="promptPastel" readonly aria-label="Prompt del boceto a colores pastel"></textarea>
+        <div class="row" style="margin-top:10px">
+          <button type="button" class="primary" data-generate="pastel">Generar</button>
+          <button type="button" data-copy="pastel">Copiar prompt</button>
+          <label class="btn">Subir resultado<input type="file" accept="image/*" class="hidden" data-upload="pastel"></label>
+          <button type="button" data-download="pastel" disabled>Descargar</button>
+        </div>
+        <img class="thumb" id="thumbPastel" alt="Boceto a colores en tonalidades pasteles" style="display:none;margin-top:10px">
+      </div>
+      <div class="card">
+        <h2>Dibujo técnico esquemático</h2>
+        <textarea class="prompt" id="promptTechnical" readonly aria-label="Prompt del dibujo técnico"></textarea>
+        <div class="row" style="margin-top:10px">
+          <button type="button" class="primary" data-generate="technical">Generar</button>
+          <button type="button" data-copy="technical">Copiar prompt</button>
+          <label class="btn">Subir resultado<input type="file" accept="image/*" class="hidden" data-upload="technical"></label>
+          <button type="button" data-download="technical" disabled>Descargar</button>
+        </div>
+        <img class="thumb" id="thumbTechnical" alt="Dibujo técnico esquemático con cotas" style="display:none;margin-top:10px">
+      </div>
+    </div>
+  </section>
+
   <footer>VP / VALPEST / ARQUITECTO · App VALPEST v1 · Los datos del proyecto se guardan localmente en tu navegador; las imágenes originales no se suben a ningún servidor.</footer>
 </div>
 <div class="status" id="status" role="status" aria-live="polite"></div>
@@ -293,7 +337,8 @@ const state = {
   mode: "crop",
   zoom: 100, posX: 0, posY: 0,
   shapes: [],
-  elements: []         // {id, name, done, thumb}
+  elements: [],        // {id, name, done, thumb}
+  complements: {pencil: null, pastel: null, technical: null}  // miniaturas de COMPLEMENTO
 };
 let tool = "rect";
 let baseImg = null;    // imagen del paso 1
@@ -301,6 +346,7 @@ let cleanImg = null;   // imagen del paso 2
 let autoImg = null;    // imagen de la limpieza automática
 let autoDone = false;
 const fullResults = {};  // resultados aprobados a tamaño completo (solo en esta sesión)
+const complementFull = {};
 let quotaWarned = false;
 
 function uid(){ return Math.random().toString(36).slice(2,9) + Date.now().toString(36); }
@@ -357,14 +403,17 @@ function showStep(n){
   $("step1").classList.toggle("hidden", n !== 1);
   $("step2").classList.toggle("hidden", n !== 2);
   $("step3").classList.toggle("hidden", n !== 3);
+  $("step4").classList.toggle("hidden", n !== 4);
   $("tab1").setAttribute("aria-selected", n === 1 ? "true" : "false");
   $("tab2").setAttribute("aria-selected", n === 2 ? "true" : "false");
   $("tab3").setAttribute("aria-selected", n === 3 ? "true" : "false");
+  $("tab4").setAttribute("aria-selected", n === 4 ? "true" : "false");
   if(n === 2) renderMark();
 }
 $("tab1").addEventListener("click", () => showStep(1));
 $("tab2").addEventListener("click", () => showStep(2));
 $("tab3").addEventListener("click", () => showStep(3));
+$("tab4").addEventListener("click", () => showStep(4));
 $("goStep3").addEventListener("click", () => {
   if(!state.elements.length){ showStatus("Primero crea la lista de elementos."); return; }
   showStep(3);
@@ -907,6 +956,7 @@ function renderElements(){
   $("progressLabel").textContent = state.elements.length
     ? "Progreso: " + doneCount + " de " + total + " pasos (" + pct + "%)."
     : "Crea la lista en ELEMENTOS para generar la secuencia.";
+  if(typeof refreshComplementPrompts === "function" && document.getElementById("promptTechnical")) refreshComplementPrompts();
 }
 
 function addElements(names){
@@ -956,6 +1006,18 @@ $("exportTxt").addEventListener("click", () => {
     parts.push("--- Prompt " + (i + 1) + ": retirar «" + el.name + "» ---");
     parts.push(elementPrompt(el, i));
   });
+  parts.push("");
+  parts.push("");
+  parts.push("=== PASO 4 · COMPLEMENTO ===");
+  parts.push("");
+  parts.push("--- Boceto a lápiz de punta fina ---");
+  parts.push(complementPrompt("pencil"));
+  parts.push("");
+  parts.push("--- Boceto a colores pastel ---");
+  parts.push(complementPrompt("pastel"));
+  parts.push("");
+  parts.push("--- Dibujo técnico esquemático ---");
+  parts.push(complementPrompt("technical"));
   parts.push("");
   const blob = new Blob([parts.join("\n")], {type: "text/plain;charset=utf-8"});
   const a = document.createElement("a");
@@ -1041,6 +1103,94 @@ $("autoUse").addEventListener("click", () => {
   img.src = c.toDataURL("image/png");
 });
 
+/* ---------- COMPLEMENTO ---------- */
+function complementPrompt(kind){
+  const base = "Trabaja sobre la imagen inicial de entrada, donde están todos los elementos del diseño. Mantén exactamente el mismo encuadre vertical 9:16, la misma cámara, perspectiva y proporciones, y todos los elementos en su sitio. Devuelve solo la imagen resultante.";
+  if(kind === "pencil") return [
+    "Convierte la imagen inicial en un boceto a lápiz de punta fina, como dibujado a mano por un arquitecto sobre papel blanco.",
+    "Trazo fino, limpio y preciso, en grafito gris oscuro, con sombreado suave a lápiz solo donde ayude a leer los volúmenes. Sin color, sin cotas, sin textos y sin interfaz.",
+    base
+  ].join("\n");
+  if(kind === "pastel") return [
+    "Convierte la imagen inicial en un boceto a colores en tonalidades pasteles, como una ilustración arquitectónica suave sobre papel.",
+    "Mantén el dibujo de línea delicado y rellena cada material y elemento con su color original suavizado a tonos pastel, con luz difusa y aspecto de acuarela ligera. Sin textos y sin interfaz.",
+    base
+  ].join("\n");
+  const names = state.elements.map(e => e.name).filter(Boolean);
+  return [
+    "Convierte la imagen inicial en un dibujo técnico arquitectónico esquemático, más simplificado que la imagen original: líneas limpias de plano, sin fotorrealismo ni texturas.",
+    "Acota con líneas de cota, flechas y medidas de referencia algunos de los elementos trabajados en la descomposición" +
+      (names.length ? " (" + names.join(", ") + ")" : "") +
+      ": elige los principales y anota sus dimensiones aproximadas y distancias entre ellos, con etiquetas breves y legibles. Sin interfaz de red social.",
+    base
+  ].join("\n");
+}
+const complementIds = {pencil: ["promptPencil", "thumbPencil"], pastel: ["promptPastel", "thumbPastel"], technical: ["promptTechnical", "thumbTechnical"]};
+function refreshComplementPrompts(){
+  Object.keys(complementIds).forEach(kind => { $(complementIds[kind][0]).value = complementPrompt(kind); });
+}
+function renderComplements(){
+  if(!state.complements) state.complements = {pencil: null, pastel: null, technical: null};
+  Object.keys(complementIds).forEach(kind => {
+    const img = $(complementIds[kind][1]);
+    const thumb = state.complements[kind];
+    if(thumb){ img.src = thumb; img.style.display = ""; } else { img.removeAttribute("src"); img.style.display = "none"; }
+    document.querySelector('[data-download="' + kind + '"]').disabled = !thumb;
+  });
+}
+function downloadInitialImage(kind){
+  const img = cleanImg || autoImg || baseImg;
+  if(!img){ showStatus("Primero sube la imagen inicial en LIMPIEZA."); return; }
+  const c = document.createElement("canvas");
+  c.width = img.naturalWidth; c.height = img.naturalHeight;
+  c.getContext("2d").drawImage(img, 0, 0);
+  c.toBlob((blob) => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = slug(state.projectName) + "-imagen-inicial.png";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }, "image/png");
+}
+document.querySelectorAll("[data-generate]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const kind = btn.getAttribute("data-generate");
+    copyText(complementPrompt(kind), "Prompt copiado y descargada la imagen inicial: ejecútalo en tu IA y sube el resultado.");
+    downloadInitialImage(kind);
+  });
+});
+document.querySelectorAll("[data-copy]").forEach(btn => {
+  btn.addEventListener("click", () => copyText(complementPrompt(btn.getAttribute("data-copy")), "Prompt copiado."));
+});
+document.querySelectorAll("[data-upload]").forEach(input => {
+  input.addEventListener("change", () => {
+    const kind = input.getAttribute("data-upload");
+    const f = input.files[0];
+    if(!f) return;
+    const reader = new FileReader();
+    reader.onload = () => { complementFull[kind] = reader.result; };
+    reader.readAsDataURL(f);
+    makeThumb(f, (dataUrl) => {
+      if(!state.complements) state.complements = {pencil: null, pastel: null, technical: null};
+      state.complements[kind] = dataUrl;
+      renderComplements(); save();
+      showStatus("Resultado guardado en COMPLEMENTO.");
+    });
+    input.value = "";
+  });
+});
+document.querySelectorAll("[data-download]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const kind = btn.getAttribute("data-download");
+    const src = complementFull[kind] || (state.complements && state.complements[kind]);
+    if(!src) return;
+    const a = document.createElement("a");
+    a.href = src;
+    a.download = slug(state.projectName) + "-complemento-" + kind + ".png";
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+});
+
 /* ---------- Arranque ---------- */
 load();
 $("projectName").value = state.projectName || "";
@@ -1055,6 +1205,8 @@ drawPreview();
 sizeMarkCanvas();
 renderIdentified();
 renderElements();
+refreshComplementPrompts();
+renderComplements();
 </script>
 </body>
 </html>
