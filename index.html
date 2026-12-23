@@ -142,6 +142,21 @@
 
   <!-- PASO 1 -->
   <section id="step1" role="tabpanel" aria-labelledby="tab1">
+    <div class="card" style="margin-bottom:16px">
+      <h2>Limpieza automática</h2>
+      <p class="hint">Sube la imagen y pulsa <strong>LIMPIAR</strong>: la app la procesa y la deja en vertical 9:16 (1080×1920) sin deformar el diseño, lista para descargar o pasar a ELEMENTOS. En esta página de GitHub, quitar la interfaz de red social con IA se hace pegando el prompt de limpieza de abajo en tu IA junto con la imagen; en la app de Muse ese paso también es automático.</p>
+      <div class="row">
+        <label class="btn" for="autoFileInput">Subir imagen</label>
+        <input type="file" id="autoFileInput" accept="image/*" class="hidden">
+        <span class="file-name" id="autoFileName"></span>
+      </div>
+      <canvas class="preview" id="autoCanvas" width="540" height="960" aria-label="Resultado de la limpieza automática en formato 9:16"></canvas>
+      <div class="row" style="margin-top:10px">
+        <button type="button" class="primary" id="autoClean">LIMPIAR</button>
+        <button type="button" id="autoDownload" disabled>Descargar imagen limpia 1080×1920 (PNG)</button>
+        <button type="button" id="autoUse" disabled>Usar en ELEMENTOS</button>
+      </div>
+    </div>
     <div class="grid">
       <div class="card">
         <h2>Imagen de partida</h2>
@@ -283,6 +298,8 @@ const state = {
 let tool = "rect";
 let baseImg = null;    // imagen del paso 1
 let cleanImg = null;   // imagen del paso 2
+let autoImg = null;    // imagen de la limpieza automática
+let autoDone = false;
 let quotaWarned = false;
 
 function uid(){ return Math.random().toString(36).slice(2,9) + Date.now().toString(36); }
@@ -891,6 +908,79 @@ $("exportTxt").addEventListener("click", () => {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   showStatus("Prompts exportados en .txt.");
+});
+
+/* ---------- Limpieza automática ---------- */
+function drawAuto(ctx, W, H){
+  const img = autoImg;
+  const target = W / H, ratio = img.naturalWidth / img.naturalHeight;
+  ctx.clearRect(0, 0, W, H);
+  if(ratio > target){
+    // Imagen más ancha que 9:16: fondo desenfocado para no recortar el diseño.
+    const bs = Math.max(W / img.naturalWidth, H / img.naturalHeight) * 1.15;
+    ctx.save();
+    ctx.filter = "blur(" + Math.round(W * 0.04) + "px) brightness(0.85)";
+    ctx.drawImage(img, (W - img.naturalWidth * bs) / 2, (H - img.naturalHeight * bs) / 2,
+      img.naturalWidth * bs, img.naturalHeight * bs);
+    ctx.restore();
+    const fs = W / img.naturalWidth;
+    ctx.drawImage(img, 0, (H - img.naturalHeight * fs) / 2, W, img.naturalHeight * fs);
+  }else{
+    // Imagen más alta: recorte centrado a 9:16.
+    const fs = W / img.naturalWidth;
+    ctx.drawImage(img, 0, (H - img.naturalHeight * fs) / 2, W, img.naturalHeight * fs);
+  }
+}
+$("autoFileInput").addEventListener("change", (e) => {
+  const f = e.target.files[0];
+  if(!f) return;
+  loadImageFile(f, (img, name) => {
+    autoImg = img; autoDone = false;
+    $("autoFileName").textContent = name;
+    $("autoDownload").disabled = true;
+    $("autoUse").disabled = true;
+    const c = $("autoCanvas");
+    drawAuto(c.getContext("2d"), c.width, c.height);
+    showStatus("Imagen cargada. Pulsa LIMPIAR para procesarla.");
+  });
+  e.target.value = "";
+});
+$("autoClean").addEventListener("click", () => {
+  if(!autoImg){ showStatus("Primero sube una imagen en Limpieza automática."); return; }
+  const c = $("autoCanvas");
+  drawAuto(c.getContext("2d"), c.width, c.height);
+  autoDone = true;
+  $("autoDownload").disabled = false;
+  $("autoUse").disabled = false;
+  copyText(cleanPromptText(), "Imagen procesada en 9:16 y prompt de limpieza copiado: pégalo en tu IA con la imagen para quitar la interfaz.");
+});
+$("autoDownload").addEventListener("click", () => {
+  if(!autoImg || !autoDone) return;
+  const c = document.createElement("canvas");
+  c.width = 1080; c.height = 1920;
+  drawAuto(c.getContext("2d"), 1080, 1920);
+  c.toBlob((blob) => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = slug(state.projectName) + "-limpia-9x16.png";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }, "image/png");
+});
+$("autoUse").addEventListener("click", () => {
+  if(!autoImg || !autoDone) return;
+  const c = document.createElement("canvas");
+  c.width = 1080; c.height = 1920;
+  drawAuto(c.getContext("2d"), 1080, 1920);
+  const img = new Image();
+  img.onload = () => {
+    cleanImg = img;
+    $("step2FileName").textContent = "Imagen de la limpieza automática";
+    renderMark();
+    showStep(2);
+    showStatus("Imagen lista en ELEMENTOS. Dibuja la línea roja de la zona a identificar.");
+  };
+  img.src = c.toDataURL("image/png");
 });
 
 /* ---------- Arranque ---------- */

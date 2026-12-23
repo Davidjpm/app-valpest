@@ -19,6 +19,10 @@ Todo funciona en el navegador: las imágenes no se suben a ningún servidor. El 
 
 ## Paso 1 · LIMPIEZA
 
+**Limpieza automática:** sube la imagen en esa sección y pulsa **LIMPIAR**: la app la procesa a vertical 9:16 (1080×1920) sin deformar el diseño —fondo desenfocado si es más ancha, recorte centrado si es más alta—, copia el prompt de limpieza y te deja descargarla o pasarla directamente a ELEMENTOS. En esta versión portable, quitar la interfaz de red social con IA se hace pegando ese prompt en tu IA junto con la imagen; en la app de Muse la limpieza con IA también es automática con el botón LIMPIAR.
+
+**Modo manual con prompt** (se mantiene para usarlo en otra IA):
+
 1. Sube cualquier imagen (selector o arrastrar y soltar), también una captura de una red social.
 2. Adáptala a 9:16 sin deformarla:
    - **Recorte**, o
