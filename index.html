@@ -1119,9 +1119,9 @@ function complementPrompt(kind){
   const names = state.elements.map(e => e.name).filter(Boolean);
   return [
     "Convierte la imagen inicial en un dibujo técnico arquitectónico esquemático, más simplificado que la imagen original: líneas limpias de plano, sin fotorrealismo ni texturas.",
-    "Acota con líneas de cota, flechas y medidas de referencia algunos de los elementos trabajados en la descomposición" +
+    "Acota con líneas de cota y flechas algunos de los elementos trabajados en la descomposición" +
       (names.length ? " (" + names.join(", ") + ")" : "") +
-      ": elige los principales y anota sus dimensiones aproximadas y distancias entre ellos, con etiquetas breves y legibles. Sin interfaz de red social.",
+      ": elige los principales y rotula cada cota con el nombre del elemento, sin inventar cifras de medidas. Sin interfaz de red social.",
     base
   ].join("\n");
 }

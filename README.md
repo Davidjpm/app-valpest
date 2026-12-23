@@ -54,7 +54,7 @@ Tres tarjetas, una por versión, todas sobre la **imagen inicial con todos los e
 
 1. **Boceto a lápiz de punta fina** — trazo fino de grafito sobre papel blanco, sin color ni cotas.
 2. **Boceto a colores pastel** — línea delicada con los colores originales suavizados a tonalidades pasteles.
-3. **Dibujo técnico esquemático** — líneas de plano simplificadas, acotando algunos de los elementos trabajados en DESCOMPOSICIÓN con medidas de referencia y etiquetas.
+3. **Dibujo técnico esquemático** — líneas de plano simplificadas, acotando algunos de los elementos trabajados en DESCOMPOSICIÓN con cotas esquemáticas rotuladas con el nombre de cada elemento, sin cifras de medidas inventadas.
 
 En cada tarjeta, **Generar** copia el prompt y descarga la imagen inicial para ejecutarlo en tu IA (en la app de Muse la generación también es automática dentro de la app); también puedes **copiar el prompt**, **subir el resultado** para guardarlo en la tarjeta y **descargarlo**.
 
