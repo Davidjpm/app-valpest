@@ -43,8 +43,9 @@ Todo funciona en el navegador: las imágenes no se suben a ningún servidor. El 
 ## Paso 3 · DESCOMPOSICIÓN
 
 1. La app genera la **secuencia numerada de prompts** listos para copiar, un prompt por elemento de la lista, que retira solo ese elemento dentro de la línea roja, mantiene intacto lo de fuera, el encuadre, la perspectiva y la luz, elimina la línea roja de la salida y reconstruye la superficie que había detrás. No hay prompt final automático: la secuencia termina con el último elemento de la lista.
-2. Marca cada paso como **hecho** (con barra de progreso) y, si quieres, sube la **imagen resultante** de cada paso como miniatura para seguir la cadena.
-3. **Exporta todos los prompts** (limpieza + identificación + lista + descomposición) a un archivo `.txt`.
+2. Para cada elemento, pulsa **Eliminar elemento**: la app copia el prompt y descarga la **imagen anterior de la secuencia** (la limpia en el primer paso; el resultado aprobado del paso anterior en los demás) para ejecutarlo en tu IA. En la app de Muse la eliminación también es automática dentro de la app.
+3. **Sube el resultado**, revísalo y pulsa **Aprobar resultado**: se activa la casilla **HECHO**, avanza el progreso y esa imagen queda como la anterior del siguiente paso.
+4. **Exporta todos los prompts** (limpieza + identificación + lista + descomposición) a un archivo `.txt`.
 
 El botón **Reiniciar proyecto** borra, con confirmación, los datos guardados en el navegador.
 

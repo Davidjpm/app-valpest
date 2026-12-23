@@ -268,7 +268,7 @@
   <section id="step3" role="tabpanel" aria-labelledby="tab3" class="hidden">
     <div class="card">
       <h2>Secuencia de prompts de descomposición</h2>
-      <p class="hint">Un prompt por elemento de la lista de ELEMENTOS, en ese orden. Ejecuta cada prompt sobre la imagen del paso anterior.</p>
+      <p class="hint">Para cada elemento: copia el prompt o pulsa <strong>Eliminar elemento</strong>, que copia el prompt y descarga la imagen anterior de la secuencia para ejecutarlo en tu IA. Sube el resultado, revísalo y pulsa <strong>Aprobar resultado</strong>: se activa HECHO y esa imagen pasa a ser la anterior del siguiente paso. En la app de Muse la eliminación también es automática dentro de la app.</p>
       <div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
       <p class="progress-label" id="progressLabel">Sin elementos todavía.</p>
       <div id="elementList"></div>
@@ -300,6 +300,7 @@ let baseImg = null;    // imagen del paso 1
 let cleanImg = null;   // imagen del paso 2
 let autoImg = null;    // imagen de la limpieza automática
 let autoDone = false;
+const fullResults = {};  // resultados aprobados a tamaño completo (solo en esta sesión)
 let quotaWarned = false;
 
 function uid(){ return Math.random().toString(36).slice(2,9) + Date.now().toString(36); }
@@ -781,6 +782,40 @@ function renderIdentified(){
   });
 }
 
+function previousImageSource(i){
+  // Imagen de entrada del paso i: resultado aprobado del paso anterior o la imagen limpia.
+  if(i > 0){
+    const prev = state.elements[i - 1];
+    if(fullResults[prev.id]) return fullResults[prev.id];
+    if(prev.thumb) return prev.thumb;
+  }
+  return null; // null = usar cleanImg
+}
+function downloadPreviousImage(i){
+  const src = previousImageSource(i);
+  const finish = (img) => {
+    const c = document.createElement("canvas");
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    c.getContext("2d").drawImage(img, 0, 0);
+    c.toBlob((blob) => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = slug(state.projectName) + "-paso-" + (i + 1) + "-imagen-anterior.png";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }, "image/png");
+  };
+  if(src){
+    const img = new Image();
+    img.onload = () => finish(img);
+    img.src = src;
+  }else if(cleanImg){
+    finish(cleanImg);
+  }else{
+    showStatus("Primero sube la imagen limpia en LIMPIEZA o ELEMENTOS.");
+  }
+}
+
 function renderElements(){
   const list = $("elementList");
   list.innerHTML = "";
@@ -806,8 +841,14 @@ function renderElements(){
     const actions = document.createElement("div");
     actions.className = "row";
     const copy = document.createElement("button");
-    copy.type = "button"; copy.className = "primary"; copy.textContent = "Copiar prompt";
+    copy.type = "button"; copy.textContent = "Copiar prompt";
     copy.addEventListener("click", () => copyText(elementPrompt(el, i), "Prompt del paso " + (i + 1) + " copiado."));
+    const removeBtn = document.createElement("button");
+    removeBtn.type = "button"; removeBtn.className = "primary"; removeBtn.textContent = "Eliminar elemento";
+    removeBtn.addEventListener("click", () => {
+      copyText(elementPrompt(el, i), "Prompt copiado y descargada la imagen anterior: ejecútalo en tu IA, sube el resultado y apruébalo.");
+      downloadPreviousImage(i);
+    });
     const doneLabel = document.createElement("label");
     doneLabel.className = "row";
     const done = document.createElement("input");
@@ -825,10 +866,27 @@ function renderElements(){
     thumbInput.type = "file"; thumbInput.accept = "image/*"; thumbInput.className = "hidden";
     thumbInput.addEventListener("change", () => {
       const f = thumbInput.files[0];
-      if(f) makeThumb(f, (dataUrl) => { el.thumb = dataUrl; renderElements(); save(); });
+      if(!f) return;
+      const reader = new FileReader();
+      reader.onload = () => { fullResults[el.id] = reader.result; };
+      reader.readAsDataURL(f);
+      makeThumb(f, (dataUrl) => {
+        el.thumb = dataUrl; renderElements(); save();
+        showStatus("Resultado del paso " + (i + 1) + " subido. Revísalo y pulsa Aprobar resultado.");
+      });
     });
     thumbLabel.appendChild(thumbInput);
-    actions.append(copy, doneLabel, thumbLabel);
+    const approve = document.createElement("button");
+    approve.type = "button"; approve.className = "primary"; approve.textContent = "Aprobar resultado";
+    approve.disabled = !el.thumb || !!el.done;
+    approve.addEventListener("click", () => {
+      el.done = true;
+      renderElements(); save();
+      showStatus(i + 1 < state.elements.length
+        ? "Paso " + (i + 1) + " aprobado y marcado HECHO. Su imagen es la anterior del paso " + (i + 2) + "."
+        : "Último paso aprobado y marcado HECHO. Secuencia completa.");
+    });
+    actions.append(removeBtn, copy, thumbLabel, approve, doneLabel);
 
     card.append(head, pre, actions);
     if(el.thumb){
