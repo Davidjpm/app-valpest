@@ -115,6 +115,12 @@
   footer{color:var(--muted);font-size:.87rem;margin-top:26px;border-top:1px solid var(--line);padding-top:14px}
   .hidden{display:none !important}
   .file-name{color:var(--muted);font-size:.88rem;word-break:break-all}
+  img.thumb, canvas.preview{cursor:zoom-in}
+  .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:100;display:none;overflow:hidden;touch-action:none}
+  .lightbox.open{display:block}
+  .lightbox img{position:absolute;left:50%;top:50%;max-width:100vw;max-height:100vh;transform-origin:center center;user-select:none;-webkit-user-drag:none}
+  .lightbox-close{position:absolute;top:12px;right:12px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.55);color:#fff;font-size:20px;line-height:1;cursor:pointer;z-index:2}
+  .lightbox-hint{position:absolute;left:0;right:0;bottom:14px;text-align:center;color:rgba(255,255,255,.75);font-size:13px;pointer-events:none}
 </style>
 </head>
 <body>
@@ -234,6 +240,7 @@
         </div>
         <div class="row">
           <button type="button" class="primary" id="downloadMarked">Descargar imagen marcada</button>
+          <button type="button" id="viewMarked">Ver en grande</button>
         </div>
       </div>
 
@@ -325,6 +332,11 @@
   <footer>VP / VALPEST / ARQUITECTO · App VALPEST v1 · Los datos del proyecto se guardan localmente en tu navegador; las imágenes originales no se suben a ningún servidor.</footer>
 </div>
 <div class="status" id="status" role="status" aria-live="polite"></div>
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Imagen a pantalla completa">
+  <img id="lightboxImg" alt="Imagen ampliada">
+  <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Cerrar">✕</button>
+  <div class="lightbox-hint">Amplía con dos dedos · arrastra para moverte · doble toque para acercar</div>
+</div>
 
 <script>
 "use strict";
@@ -940,7 +952,7 @@ function renderElements(){
     card.append(head, pre, actions);
     if(el.thumb){
       const img = document.createElement("img");
-      img.className = "thumb"; img.src = el.thumb;
+      img.className = "thumb"; img.src = el.thumb; img.dataset.elementId = el.id;
       img.alt = "Resultado del paso " + (i + 1);
       img.style.marginTop = "10px";
       card.appendChild(img);
@@ -1190,6 +1202,99 @@ document.querySelectorAll("[data-download]").forEach(btn => {
     document.body.appendChild(a); a.click(); a.remove();
   });
 });
+
+/* ---------- Visor a pantalla completa con zoom (las 4 pestañas) ---------- */
+const lightbox = $("lightbox"), lightboxImg = $("lightboxImg");
+let lbScale = 1, lbX = 0, lbY = 0;
+const lbPointers = new Map();
+let lbPinchDist = 0, lbPinchScale = 1, lbLastTap = 0;
+function lbApply(){
+  lightboxImg.style.transform = "translate(-50%,-50%) translate(" + lbX + "px," + lbY + "px) scale(" + lbScale + ")";
+}
+function openLightbox(src, alt){
+  if(!src) return;
+  lightboxImg.src = src;
+  lightboxImg.alt = alt || "Imagen ampliada";
+  lbScale = 1; lbX = 0; lbY = 0; lbApply();
+  lightbox.classList.add("open");
+  document.body.style.overflow = "hidden";
+}
+function closeLightbox(){
+  lightbox.classList.remove("open");
+  lightboxImg.removeAttribute("src");
+  document.body.style.overflow = "";
+  lbPointers.clear();
+}
+$("lightboxClose").addEventListener("click", closeLightbox);
+document.addEventListener("keydown", (e) => { if(e.key === "Escape") closeLightbox(); });
+// Tocar cualquier imagen de resultado o vista previa la abre en grande.
+document.addEventListener("click", (e) => {
+  const img = e.target.closest("img.thumb");
+  if(!img || !img.src) return;
+  // Preferir la imagen a tamaño completo cuando está en esta sesión.
+  let src = img.src;
+  if(img.dataset.elementId && fullResults[img.dataset.elementId]) src = fullResults[img.dataset.elementId];
+  Object.keys(complementIds).forEach(kind => {
+    if(img.id === complementIds[kind][1] && complementFull[kind]) src = complementFull[kind];
+  });
+  openLightbox(src, img.alt);
+});
+$("previewCanvas").addEventListener("click", () =>
+  openLightbox($("previewCanvas").toDataURL("image/png"), "Vista previa en formato 9:16"));
+$("autoCanvas").addEventListener("click", () => {
+  if(autoImg && autoDone){
+    const c = document.createElement("canvas");
+    c.width = 1080; c.height = 1920;
+    drawAuto(c.getContext("2d"), 1080, 1920);
+    openLightbox(c.toDataURL("image/png"), "Resultado de la limpieza automática");
+  }else{
+    openLightbox($("autoCanvas").toDataURL("image/png"), "Limpieza automática");
+  }
+});
+$("viewMarked").addEventListener("click", () =>
+  openLightbox($("markCanvas").toDataURL("image/png"), "Zona a trabajar con la línea roja"));
+lightbox.addEventListener("pointerdown", (e) => {
+  if(e.target === $("lightboxClose")) return;
+  lightbox.setPointerCapture(e.pointerId);
+  lbPointers.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  if(lbPointers.size === 2){
+    const pts = [...lbPointers.values()];
+    lbPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    lbPinchScale = lbScale;
+  }
+  const now = Date.now();
+  if(lbPointers.size === 1 && now - lbLastTap < 300){
+    lbScale = lbScale > 1 ? 1 : 2.5;
+    if(lbScale === 1){ lbX = 0; lbY = 0; }
+    lbApply();
+  }
+  lbLastTap = now;
+});
+lightbox.addEventListener("pointermove", (e) => {
+  if(!lbPointers.has(e.pointerId)) return;
+  const prev = lbPointers.get(e.pointerId);
+  lbPointers.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  if(lbPointers.size === 2){
+    const pts = [...lbPointers.values()];
+    const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    if(lbPinchDist > 0) lbScale = Math.min(6, Math.max(1, lbPinchScale * dist / lbPinchDist));
+    if(lbScale === 1){ lbX = 0; lbY = 0; }
+    lbApply();
+  }else if(lbPointers.size === 1 && lbScale > 1){
+    lbX += e.clientX - prev.x;
+    lbY += e.clientY - prev.y;
+    lbApply();
+  }
+});
+const lbEnd = (e) => { lbPointers.delete(e.pointerId); };
+lightbox.addEventListener("pointerup", lbEnd);
+lightbox.addEventListener("pointercancel", lbEnd);
+lightbox.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  lbScale = Math.min(6, Math.max(1, lbScale * (e.deltaY < 0 ? 1.15 : 0.87)));
+  if(lbScale === 1){ lbX = 0; lbY = 0; }
+  lbApply();
+}, {passive: false});
 
 /* ---------- Arranque ---------- */
 load();

@@ -16,6 +16,8 @@ Es una primera versión para ir probándola y seguir ajustándola, modificándol
 - **En local:** abre `index.html` en tu navegador. No necesita servidor ni instalación.
 - **En GitHub Pages:** sube este repositorio a GitHub y activa Pages sobre la rama principal; la app se servirá desde `index.html`.
 
+En las **cuatro pestañas**, tocar cualquier imagen la abre a **pantalla completa**: amplía con dos dedos (pellizco), arrastra para moverte, doble toque para acercar y cierra con la **✕** de la esquina superior derecha. En ELEMENTOS, donde el lienzo se usa para dibujar la línea roja, el botón **Ver en grande** abre esa imagen.
+
 Todo funciona en el navegador: las imágenes no se suben a ningún servidor. El nombre del proyecto, los elementos, su orden, el progreso y las líneas rojas se guardan localmente en el navegador (`localStorage`).
 
 ## Paso 1 · LIMPIEZA
